@@ -14,6 +14,7 @@ import {
   type PaintStatus,
 } from './coverage.ts';
 import { tagSuggestions } from './description-words.ts';
+import type { CollectionEntryKind } from './entry.ts';
 
 export type CoverageSource = {
   entry: CollectionEntryId;
@@ -38,6 +39,7 @@ export type CoveragePinKey = {
 };
 
 export type CoverageLine = {
+  kind: CollectionEntryKind;
   troopType: TroopTypeCode | null;
   name: string;
   stands: number;
@@ -74,6 +76,7 @@ export type CoverageSummary = {
 
 export type ListCoverage = CoverageSummary & {
   contingents: readonly CoverageContingent[];
+  camp: readonly CoverageOption[];
 };
 
 export type NamedEntry = CoverableEntry & { name: string };
@@ -118,6 +121,9 @@ export type LinedDemand = {
   pin: CoveragePinKey | null;
 };
 
+const kindOf = (fielding: Fielding): CollectionEntryKind =>
+  typeof fielding === 'string' ? 'stands' : fielding.kind;
+
 export const coverageLine = (
   { fielding, name, stands, pointsPerStand, description, pin }: LinedDemand,
   demand: DemandCover | undefined,
@@ -128,6 +134,7 @@ export const coverageLine = (
     coverageSource(allocation, description, byId),
   );
   return {
+    kind: kindOf(fielding),
     troopType: typeof fielding === 'string' ? fielding : null,
     name,
     stands,
@@ -165,10 +172,14 @@ export const coverageSummary = (
 const demandKey = (option: TroopOptionId, troopType: TroopTypeCode) =>
   `${option}|${troopType}`;
 
+export const optionLines = (options: readonly CoverageOption[]) =>
+  options.flatMap(({ lines }) => lines);
+
 export const listCoverage = (
   sheet: ArmySheet,
   { demands }: Coverage,
   entries: readonly NamedEntry[],
+  camp: readonly CoverageOption[] = [],
 ): ListCoverage => {
   const byDemand = new Map(
     demands.map((demand) => [
@@ -201,10 +212,12 @@ export const listCoverage = (
   }));
   return {
     contingents,
+    camp,
     ...coverageSummary(
-      contingents.flatMap(({ options }) =>
-        options.flatMap(({ lines }) => lines),
-      ),
+      [
+        ...contingents.flatMap(({ options }) => optionLines(options)),
+        ...optionLines(camp),
+      ],
       entries.length,
     ),
   };

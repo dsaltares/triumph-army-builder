@@ -1,6 +1,7 @@
 import type { Game } from '../../data/schema.ts';
 import type { FantasySelection } from '../fantasy/selection-schema.ts';
 import type { FantasySheet } from '../fantasy/sheet-data.ts';
+import { campCoverage, fantasyNeedsCamp } from './camp-coverage.ts';
 import { coverDemands, type Demand, type DemandPin } from './coverage.ts';
 import { belongsTo } from './entry.ts';
 import {
@@ -10,12 +11,14 @@ import {
   coverageSummary,
   type LinedDemand,
   type NamedEntry,
+  optionLines,
 } from './list-coverage.ts';
 import { type TagWord, tagWords } from './tag-words.ts';
 
 export type FantasyCoverage = CoverageSummary & {
   units: readonly CoverageOption[];
   heroes: readonly CoverageOption[];
+  camp: readonly CoverageOption[];
 };
 
 export type FantasyCollected = NamedEntry & { games: readonly Game[] };
@@ -65,6 +68,14 @@ const fantasyDemands = (
   })),
 ];
 
+const fantasyCampDescription = ({
+  units,
+  heroes,
+}: Pick<FantasySelection, 'units' | 'heroes'>) =>
+  [...units, ...heroes]
+    .map(({ name, tags }) => namedWithTags(name, tags))
+    .join('; ');
+
 export const fantasyEntries = <Entry extends FantasyCollected>(
   collection: readonly Entry[],
 ) => collection.filter((entry) => belongsTo(entry, 'fantasy'));
@@ -90,11 +101,21 @@ export const fantasyCoverage = (
     covered
       .filter(({ fielding }) => (typeof fielding !== 'string') === hero)
       .map(({ id, description, lines }) => ({ id, description, lines }));
+  const camp =
+    selection.units.length > 0 && fantasyNeedsCamp(selection)
+      ? [
+          campCoverage(
+            { army: null, description: fantasyCampDescription(selection) },
+            entries,
+          ),
+        ]
+      : [];
   return {
     units: options(false),
     heroes: options(true),
+    camp,
     ...coverageSummary(
-      covered.flatMap(({ lines }) => lines),
+      [...covered.flatMap(({ lines }) => lines), ...optionLines(camp)],
       collection.length,
     ),
   };

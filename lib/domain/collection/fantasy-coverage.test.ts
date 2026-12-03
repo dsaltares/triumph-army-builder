@@ -58,6 +58,21 @@ const hero = (
   ...overrides,
 });
 
+const camp = (
+  id: string,
+  overrides: Partial<{ tags: string[]; games: Game[] }> = {},
+): FantasyCollected => ({
+  id,
+  name: id,
+  kind: 'camp',
+  count: 1,
+  tags: [],
+  games: ['fantasy'],
+  armies: [],
+  status: 'painted',
+  ...overrides,
+});
+
 const covering = (
   selection: FantasySelection,
   entries: readonly FantasyCollected[],
@@ -122,7 +137,10 @@ describe('fantasyCoverage', () => {
     ).toEqual([
       [{ id: 'shaman', troopType: null, name: 'Goblin shaman', stands: 1 }],
     ]);
-    expect(result).toMatchObject({ stands: 6, covered: 0, toBuy: 6 });
+    expect(
+      result.camp.map(({ lines }) => lines.map(({ kind }) => kind)),
+    ).toEqual([['camp']]);
+    expect(result).toMatchObject({ stands: 7, covered: 0, toBuy: 7 });
   });
 
   it('allocates two units of one troop type by name and tags before troop type alone', () => {
@@ -153,7 +171,7 @@ describe('fantasyCoverage', () => {
   it('falls back to a stand-in of the troop type when no tag matches', () => {
     const result = covering(raid, [stands('cavalry', 5, 'JCV')]);
 
-    expect(result).toMatchObject({ covered: 5, toBuy: 1 });
+    expect(result).toMatchObject({ covered: 5, toBuy: 2 });
     expect(sourcesOf(result, 'units', 'wargs')).toEqual([
       { entry: 'cavalry', stands: 3, fit: 'standIn' },
     ]);
@@ -277,6 +295,66 @@ describe('fantasyCoverage', () => {
 
     expect(result.units[0]?.description).toBe('Javelin Cavalry · wolf');
     expect(result.heroes[0]?.description).toBe('staff');
+  });
+});
+
+describe('the camp of a Fantasy Triumph list', () => {
+  const campOf = (result: ReturnType<typeof covering>) =>
+    result.camp.flatMap(({ lines }) =>
+      lines.map(({ stands, covered, toBuy, sources }) => ({
+        stands,
+        covered,
+        toBuy,
+        sources: sources.map(({ entry, fit }) => ({ entry, fit })),
+      })),
+    );
+
+  it('matches a camp whose tag is in a unit or hero name or tags', () => {
+    expect(
+      campOf(covering(raid, [camp('tents', { tags: ['goblin'] })])),
+    ).toEqual([
+      {
+        stands: 1,
+        covered: 1,
+        toBuy: 0,
+        sources: [{ entry: 'tents', fit: 'match' }],
+      },
+    ]);
+    expect(
+      campOf(covering(raid, [camp('kennels', { tags: ['wolf'] })]))[0]?.sources,
+    ).toEqual([{ entry: 'kennels', fit: 'match' }]);
+  });
+
+  it('takes any other camp kept for Fantasy Triumph as a stand-in', () => {
+    expect(
+      campOf(covering(raid, [camp('pavilion', { tags: ['elf'] })]))[0]?.sources,
+    ).toEqual([{ entry: 'pavilion', fit: 'standIn' }]);
+  });
+
+  it('never takes a camp kept for Triumph! alone, nor stands or a hero', () => {
+    expect(
+      campOf(
+        covering(raid, [
+          camp('legion fort', { games: ['triumph'] }),
+          stands('goblin archers', 4, 'ARC', { tags: ['goblin'] }),
+          hero('goblin chief', { tags: ['goblin'] }),
+        ]),
+      ),
+    ).toEqual([{ stands: 1, covered: 0, toBuy: 1, sources: [] }]);
+  });
+
+  it('never spends a camp on a unit or a hero', () => {
+    const result = covering(raid, [camp('tents', { tags: ['wolf'] })]);
+
+    expect(sourcesOf(result, 'units', 'wargs')).toEqual([]);
+    expect(sourcesOf(result, 'heroes', 'shaman')).toEqual([]);
+  });
+
+  it('needs no camp when the list took No Camp, or has no units yet', () => {
+    expect(
+      covering({ ...raid, armyCards: [{ code: 'noCamp' }] }, []).camp,
+    ).toEqual([]);
+    expect(covering(fantasySelection(), []).camp).toEqual([]);
   });
 });
 

@@ -26,6 +26,7 @@ export type CollectionEntryContent = {
   troopType: TroopTypeCode | null;
   tags: string[];
   games?: Game[] | undefined;
+  armies?: string[] | undefined;
   status: CollectionStatus;
   notes: string;
 };
@@ -52,6 +53,8 @@ const storedStatusSchema = z.enum(collectionStatuses);
 
 const storedGamesSchema = z.array(z.enum(games)).min(1);
 
+const storedArmiesSchema = z.array(z.string());
+
 export const toCollectionEntry = (row: CollectionEntryRow): CollectionEntry => {
   const fields = {
     id: row.id,
@@ -64,13 +67,22 @@ export const toCollectionEntry = (row: CollectionEntryRow): CollectionEntry => {
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   };
-  return storedKindSchema.parse(row.kind) === 'hero'
-    ? { ...fields, kind: 'hero' }
-    : {
+  switch (storedKindSchema.parse(row.kind)) {
+    case 'hero':
+      return { ...fields, kind: 'hero' };
+    case 'camp':
+      return {
+        ...fields,
+        kind: 'camp',
+        armies: storedArmiesSchema.parse(JSON.parse(row.armies)),
+      };
+    case 'stands':
+      return {
         ...fields,
         kind: 'stands',
         troopType: storedTroopTypeSchema.parse(row.troop_type),
       };
+  }
 };
 
 const definedOnly = <Value extends object>(value: Value) =>
@@ -81,8 +93,15 @@ const definedOnly = <Value extends object>(value: Value) =>
 const kindOf = ({ kind, troopType }: CollectionEntryChanges) =>
   kind ?? (troopType ? 'stands' : undefined);
 
-const troopTypeOf = (changes: CollectionEntryChanges) =>
-  kindOf(changes) === 'hero' ? null : changes.troopType;
+const troopTypeOf = (changes: CollectionEntryChanges) => {
+  const kind = kindOf(changes);
+  return kind === 'hero' || kind === 'camp' ? null : changes.troopType;
+};
+
+const armiesOf = (changes: CollectionEntryChanges) => {
+  const kind = kindOf(changes);
+  return kind === undefined || kind === 'camp' ? changes.armies : [];
+};
 
 const gamesOf = (changes: CollectionEntryChanges) =>
   changes.games ?? (kindOf(changes) === 'hero' ? heroGames : undefined);
@@ -93,15 +112,18 @@ const toColumns = (changes: CollectionEntryChanges) => {
     troopType: _troopType,
     tags,
     games: _games,
+    armies: _armies,
     ...rest
   } = changes;
   const games = gamesOf(changes);
+  const armies = armiesOf(changes);
   return definedOnly({
     ...rest,
     kind: kindOf(changes),
     troop_type: troopTypeOf(changes),
     tags: tags && JSON.stringify(tags),
     games: games && JSON.stringify(games),
+    armies: armies && JSON.stringify(armies),
   });
 };
 
@@ -148,6 +170,7 @@ export const insertCollectionEntry = async (
         troop_type: troopTypeOf(content),
         tags: JSON.stringify(content.tags),
         games: JSON.stringify(content.games ?? defaultGamesOf(content.kind)),
+        armies: JSON.stringify(armiesOf(content) ?? []),
         status: content.status,
         notes: content.notes,
         created_at: at,

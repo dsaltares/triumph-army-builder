@@ -9,6 +9,7 @@ import {
 } from '@/lib/domain/army/saved-army';
 import { anonymousShareLimit } from '@/lib/domain/army/shared-list';
 import {
+  entryArmyLimit,
   entryNotesMaxLength,
   entryTagLimit,
   entryTagMaxLength,
@@ -26,6 +27,7 @@ const valuesByKey: Record<string, Record<string, number>> = {
   tagTooLong: { max: entryTagMaxLength },
   tooManyTags: { max: entryTagLimit },
   notesTooLong: { max: entryNotesMaxLength },
+  tooManyArmies: { max: entryArmyLimit },
 };
 
 type Loose = {

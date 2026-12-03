@@ -171,6 +171,7 @@ describe('migrations', () => {
     await migrateToLatest(db);
 
     expect(await columnNames('collection_entries')).toEqual([
+      'armies',
       'count',
       'created_at',
       'games',
@@ -285,6 +286,7 @@ describe('migrations', () => {
       '011-activity-events',
       '012-list-game',
       '013-entry-kind-and-games',
+      '014-camp-entries',
     ]);
     expect(await migrateToLatest(db)).toEqual([]);
   });
@@ -292,6 +294,8 @@ describe('migrations', () => {
   it('rolls back one migration at a time', async () => {
     await migrateToLatest(db);
 
+    expect(await migrateDown(db)).toEqual(['014-camp-entries']);
+    expect(await columnNames('collection_entries')).not.toContain('armies');
     expect(await migrateDown(db)).toEqual(['013-entry-kind-and-games']);
     expect(await columnNames('collection_entries')).not.toContain('kind');
     expect(await migrateDown(db)).toEqual(['012-list-game']);
@@ -329,6 +333,7 @@ describe('migrations', () => {
     await migrateDown(db);
     await migrateDown(db);
     await migrateDown(db);
+    await migrateDown(db);
 
     expect(await migrateToLatest(db)).toEqual([
       '001-initial-schema',
@@ -344,6 +349,7 @@ describe('migrations', () => {
       '011-activity-events',
       '012-list-game',
       '013-entry-kind-and-games',
+      '014-camp-entries',
     ]);
     expect(await tableNames()).toHaveLength(13);
   });
@@ -392,6 +398,7 @@ describe('migrations', () => {
         '011-activity-events',
         '012-list-game',
         '013-entry-kind-and-games',
+        '014-camp-entries',
       ]);
 
       expect(await troopTypeColumns()).toEqual([{ troop_type: 'HFT' }]);
@@ -633,7 +640,10 @@ describe('migrations', () => {
     it('makes every entry from before it stands', async () => {
       await seedFromBeforeHeroEntries();
 
-      expect(await migrateToLatest(db)).toEqual(['013-entry-kind-and-games']);
+      expect(await migrateToLatest(db)).toEqual([
+        '013-entry-kind-and-games',
+        '014-camp-entries',
+      ]);
 
       expect(
         await db
@@ -723,6 +733,7 @@ describe('migrations', () => {
       await seedFromBeforeHeroEntries();
       await migrateToLatest(db);
       await insertEntry('stands', 'SPR', '["fantasy"]');
+      await migrateDownThrough('014-camp-entries');
 
       await expect(migrateDown(db)).rejects.toThrow(
         'restore the backup taken before the deploy',
@@ -734,7 +745,7 @@ describe('migrations', () => {
       await migrateToLatest(db);
 
       await expect(insertEntry('regiment', 'SPR')).rejects.toThrow(
-        'collection entry is stands or a hero',
+        'collection entry is stands, a hero or a camp',
       );
     });
 
@@ -742,7 +753,7 @@ describe('migrations', () => {
       await seedFromBeforeHeroEntries();
       await migrateToLatest(db);
 
-      await migrateDown(db);
+      await migrateDownThrough('013-entry-kind-and-games');
 
       expect(await columnNames('collection_entries')).not.toContain('kind');
       await expect(
@@ -756,11 +767,100 @@ describe('migrations', () => {
       await seedFromBeforeHeroEntries();
       await migrateToLatest(db);
       await insertEntry('hero', null);
+      await migrateDownThrough('014-camp-entries');
 
       await expect(migrateDown(db)).rejects.toThrow(
         'restore the backup taken before the deploy',
       );
       expect(await columnNames('collection_entries')).toContain('kind');
+    });
+  });
+
+  describe('letting an entry be a camp', () => {
+    const seedFromBeforeCampEntries = async () => {
+      await migrateToLatest(db);
+      await migrateDownThrough('014-camp-entries');
+      await sql`insert into users (id, name, email) values ('user-1', 'Hannibal', 'hannibal@carthage.example')`.execute(
+        db,
+      );
+      await sql`insert into collection_entries (id, user_id, name, count, kind, troop_type, games, tags, status, notes) values ('entry-1', 'user-1', 'Hoplites', 8, 'stands', 'SPR', '["triumph"]', '[]', 'painted', '')`.execute(
+        db,
+      );
+    };
+
+    const insertCamp = ({
+      troopType = null,
+      armies = '[]',
+    }: {
+      troopType?: string | null;
+      armies?: string;
+    } = {}) =>
+      sql`insert into collection_entries (id, user_id, name, count, kind, troop_type, games, armies, tags, status, notes) values ('entry-2', 'user-1', 'Baggage train', 1, 'camp', ${troopType}, '["triumph","fantasy"]', ${armies}, '[]', 'painted', '')`.execute(
+        db,
+      );
+
+    it('names no armies on any entry from before it', async () => {
+      await seedFromBeforeCampEntries();
+
+      expect(await migrateToLatest(db)).toEqual(['014-camp-entries']);
+
+      expect(
+        await db.selectFrom('collection_entries').select('armies').execute(),
+      ).toEqual([{ armies: '[]' }]);
+    });
+
+    it('takes a camp of either game naming armies, and without a troop type', async () => {
+      await seedFromBeforeCampEntries();
+      await migrateToLatest(db);
+
+      await expect(insertCamp({ troopType: 'LH' })).rejects.toThrow(
+        'a camp has no troop type',
+      );
+      await expect(insertCamp({ armies: '"army-1"' })).rejects.toThrow(
+        'collection entry armies are a list',
+      );
+      await expect(
+        insertCamp({ armies: '["army-1","army-2"]' }),
+      ).resolves.toBeDefined();
+    });
+
+    it('lets only a camp name armies', async () => {
+      await seedFromBeforeCampEntries();
+      await migrateToLatest(db);
+
+      await expect(
+        db
+          .updateTable('collection_entries')
+          .set({ armies: '["army-1"]' })
+          .where('id', '=', 'entry-1')
+          .execute(),
+      ).rejects.toThrow('only a camp names armies');
+    });
+
+    it('refuses to roll back once the collection holds a camp', async () => {
+      await seedFromBeforeCampEntries();
+      await migrateToLatest(db);
+      await insertCamp();
+
+      await expect(migrateDown(db)).rejects.toThrow(
+        'restore the backup taken before the deploy',
+      );
+      expect(await columnNames('collection_entries')).toContain('armies');
+    });
+
+    it('drops the armies and refuses a camp on the way down', async () => {
+      await seedFromBeforeCampEntries();
+      await migrateToLatest(db);
+
+      await migrateDown(db);
+
+      expect(await columnNames('collection_entries')).not.toContain('armies');
+      await expect(insertCamp()).rejects.toThrow();
+      await expect(
+        sql`insert into collection_entries (id, user_id, name, count, kind, troop_type, games, tags, status, notes) values ('entry-3', 'user-1', 'Baggage train', 1, 'camp', null, '["triumph"]', '[]', 'painted', '')`.execute(
+          db,
+        ),
+      ).rejects.toThrow('collection entry is stands or a hero');
     });
   });
 

@@ -11,7 +11,13 @@ import {
 } from '../army/selection.ts';
 import { sum } from '../numbers.ts';
 import { type TagMatcher, tagMatcher } from './description-words.ts';
-import { type HeroKind, isHeroEntry } from './entry.ts';
+import {
+  type CampKind,
+  type HeroKind,
+  isCampEntry,
+  isHeroEntry,
+  isStandsEntry,
+} from './entry.ts';
 import { minCostMaxFlow } from './min-cost-flow.ts';
 
 export type CollectionEntryId = string;
@@ -28,7 +34,13 @@ export type CollectionEntry = {
 
 export type HeroCollectionEntry = Omit<CollectionEntry, 'troopType'> & HeroKind;
 
-export type CoverableEntry = CollectionEntry | HeroCollectionEntry;
+export type CampCollectionEntry = Omit<CollectionEntry, 'troopType'> &
+  CampKind & { armies: readonly string[] };
+
+export type CoverableEntry =
+  | CollectionEntry
+  | HeroCollectionEntry
+  | CampCollectionEntry;
 
 export type CollectionPin = {
   option: TroopOptionId;
@@ -66,7 +78,7 @@ export type Coverage = {
   toPaint: number;
 };
 
-export type Fielding = TroopTypeCode | HeroKind;
+export type Fielding = TroopTypeCode | HeroKind | CampKind;
 
 export type DemandKey = string;
 
@@ -75,6 +87,7 @@ export type Demand = {
   fielding: Fielding;
   stands: number;
   description: string;
+  army?: string;
 };
 
 export type DemandPin = {
@@ -90,10 +103,19 @@ export type DemandCover = {
   toPaint: number;
 };
 
-export const fieldsAs = (entry: CoverableEntry, fielding: Fielding) =>
-  typeof fielding === 'string'
-    ? !isHeroEntry(entry) && entry.troopType === fielding
-    : isHeroEntry(entry);
+export const fieldsAs = (entry: CoverableEntry, fielding: Fielding) => {
+  if (typeof fielding === 'string') {
+    return (
+      isStandsEntry(entry) &&
+      'troopType' in entry &&
+      entry.troopType === fielding
+    );
+  }
+  return fielding.kind === 'hero' ? isHeroEntry(entry) : isCampEntry(entry);
+};
+
+const namesArmyOf = (entry: CoverableEntry, { army }: Demand) =>
+  army !== undefined && 'armies' in entry && entry.armies.includes(army);
 
 const isPinnedTo = (
   pins: readonly DemandPin[],
@@ -111,6 +133,7 @@ const fitter = (
   const indexOf = new Map(entries.map((entry, index) => [entry, index]));
   return (entry, demand) =>
     isPinnedTo(pins, entry, demand) ||
+    namesArmyOf(entry, demand) ||
     tagged(demand.description)[indexOf.get(entry) ?? -1]
       ? 'match'
       : 'standIn';

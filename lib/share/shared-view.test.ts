@@ -320,9 +320,9 @@ describe('loadSavedView', () => {
     expect(loaded?.collection).toMatchObject({
       kind: 'coverage',
       entries: 1,
-      stands: 4,
+      stands: 5,
       covered: 3,
-      toBuy: 1,
+      toBuy: 2,
     });
   });
 
@@ -485,9 +485,9 @@ describe('loadDraftView', () => {
     expect(loaded?.collection).toMatchObject({
       kind: 'coverage',
       entries: 1,
-      stands: 4,
+      stands: 5,
       covered: 3,
-      toBuy: 1,
+      toBuy: 2,
     });
   });
 

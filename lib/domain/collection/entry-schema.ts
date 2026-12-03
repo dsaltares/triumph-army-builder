@@ -14,6 +14,10 @@ export const entryTagLimit = 30;
 
 export const entryNotesMaxLength = 2000;
 
+export const entryArmyLimit = 100;
+
+const entryArmyIdMaxLength = 64;
+
 export const normaliseTags = (tags: readonly string[]) => [
   ...new Set(
     tags.map((tag) => tag.trim().toLowerCase()).filter((tag) => tag !== ''),
@@ -49,6 +53,11 @@ const entryGamesSchema = z
   .transform((chosen) => games.filter((game) => chosen.includes(game)))
   .pipe(z.array(z.enum(games)).min(1, 'pickAGame'));
 
+const entryArmiesSchema = z
+  .array(z.string().trim().min(1).max(entryArmyIdMaxLength))
+  .transform((armies) => [...new Set(armies)])
+  .pipe(z.array(z.string()).max(entryArmyLimit, 'tooManyArmies'));
+
 const entryNotesSchema = z
   .string()
   .trim()
@@ -61,6 +70,7 @@ const entryFieldsSchema = z.object({
   troopType: entryTroopTypeSchema,
   tags: entryTagsSchema,
   games: entryGamesSchema.optional(),
+  armies: entryArmiesSchema.optional(),
   status: z.enum(collectionStatuses),
   notes: entryNotesSchema,
 });
@@ -69,21 +79,36 @@ type KindedTroopType = {
   kind?: CollectionEntryKind | undefined;
   troopType?: string | null | undefined;
   games?: readonly Game[] | undefined;
+  armies?: readonly string[] | undefined;
 };
 
-const kindFields: readonly PropertyKey[] = ['kind', 'troopType', 'games'];
+const kindFields: readonly PropertyKey[] = [
+  'kind',
+  'troopType',
+  'games',
+  'armies',
+];
 
 const kindParsed = {
   when: ({ issues }: z.core.ParsePayload) =>
     issues.every(({ path }) => !kindFields.includes(path?.[0] ?? '')),
 };
 
+const withoutTroopType = (kind: CollectionEntryKind | undefined) =>
+  kind === 'hero' || kind === 'camp';
+
 const fieldsTroopType = ({ kind, troopType }: KindedTroopType) =>
-  kind === 'hero' ||
+  withoutTroopType(kind) ||
   (troopType !== null && (kind !== 'stands' || troopType !== undefined));
 
 const heroWithoutTroopType = ({ kind, troopType }: KindedTroopType) =>
   kind !== 'hero' || !troopType;
+
+const campWithoutTroopType = ({ kind, troopType }: KindedTroopType) =>
+  kind !== 'camp' || !troopType;
+
+const armiesForACamp = ({ kind, armies }: KindedTroopType) =>
+  kind === 'camp' || (armies ?? []).length === 0;
 
 const heroInFantasyAlone = ({ kind, games: chosen }: KindedTroopType) =>
   kind !== 'hero' || (chosen ?? []).every((game) => game === 'fantasy');
@@ -100,6 +125,16 @@ const withTroopTypeForItsKind = <Schema extends z.ZodType<KindedTroopType>>(
     .refine(heroWithoutTroopType, {
       message: 'heroHasNoTroopType',
       path: ['troopType'],
+      ...kindParsed,
+    })
+    .refine(campWithoutTroopType, {
+      message: 'campHasNoTroopType',
+      path: ['troopType'],
+      ...kindParsed,
+    })
+    .refine(armiesForACamp, {
+      message: 'armiesForACamp',
+      path: ['armies'],
       ...kindParsed,
     })
     .refine(heroInFantasyAlone, {

@@ -107,6 +107,20 @@ const hamilcar = (overrides: Partial<CollectionEntryFormInput> = {}) =>
     ...overrides,
   });
 
+const baggage = (overrides: Partial<CollectionEntryFormInput> = {}) =>
+  signedIn().collection.create({
+    kind: 'camp',
+    name: 'Baggage train',
+    count: 1,
+    troopType: null,
+    tags: ['carthaginian'],
+    games: ['triumph', 'fantasy'],
+    armies: ['army-phalanx'],
+    status: 'painted',
+    notes: '',
+    ...overrides,
+  });
+
 const names = (entries: readonly { name: string }[]) =>
   entries.map(({ name }) => name);
 
@@ -434,6 +448,83 @@ describe('a hero entry', () => {
       id: hero.id,
     });
     expect(await signedIn().collection.list()).toEqual([]);
+  });
+});
+
+describe('a camp entry', () => {
+  it('is saved with no troop type, of either game, naming the armies it suits', async () => {
+    const camp = await baggage();
+
+    expect(camp).toEqual({
+      id: 'entry-1',
+      kind: 'camp',
+      name: 'Baggage train',
+      count: 1,
+      tags: ['carthaginian'],
+      games: ['triumph', 'fantasy'],
+      armies: ['army-phalanx'],
+      status: 'painted',
+      notes: '',
+      createdAt: at(1),
+      updatedAt: at(1),
+    });
+    expect(await signedIn().collection.list()).toEqual([camp]);
+  });
+
+  it('refuses a camp that fields as a troop type', async () => {
+    await expect(baggage({ troopType: 'BAD' })).rejects.toThrow(
+      'campHasNoTroopType',
+    );
+    expect(await signedIn().collection.list()).toEqual([]);
+  });
+
+  it('refuses armies on stands', async () => {
+    const entry = await create();
+
+    await expect(create({ armies: ['army-phalanx'] })).rejects.toThrow(
+      'armiesForACamp',
+    );
+    await expect(
+      signedIn().collection.update({ id: entry.id, armies: ['army-phalanx'] }),
+    ).rejects.toThrow('armiesForACamp');
+  });
+
+  it('changes the armies it suits', async () => {
+    const camp = await baggage();
+
+    expect(
+      await signedIn().collection.update({
+        id: camp.id,
+        kind: 'camp',
+        armies: ['army-spears'],
+      }),
+    ).toMatchObject({ kind: 'camp', armies: ['army-spears'] });
+  });
+
+  it('turns a camp into stands, dropping the armies it named', async () => {
+    const camp = await baggage({ games: ['triumph'] });
+
+    const updated = await signedIn().collection.update({
+      id: camp.id,
+      troopType: 'BAD',
+    });
+
+    expect(updated).toMatchObject({ kind: 'stands', troopType: 'BAD' });
+    expect(updated).not.toHaveProperty('armies');
+
+    expect(
+      await signedIn().collection.update({
+        id: camp.id,
+        kind: 'camp',
+        troopType: null,
+      }),
+    ).toMatchObject({ kind: 'camp', armies: [] });
+  });
+
+  it('never builds an army', async () => {
+    await baggage({ count: 3 });
+
+    expect(await signedIn().collection.buildable({ locale: 'en' })).toEqual([]);
   });
 });
 
@@ -867,6 +958,16 @@ describe('pinning an entry to a troop option', () => {
       code: 'NOT_FOUND',
       message: 'notYourListOrEntry',
     });
+    expect(await pinsOf(army.id)).toEqual([]);
+  });
+
+  it('refuses to pin a camp to a troop option, and stores nothing', async () => {
+    const army = await saveList(owner);
+    const camp = await baggage();
+
+    await expect(
+      signedIn().collection.pin({ ...pinKey(army.id, camp.id), count: 1 }),
+    ).rejects.toMatchObject({ code: 'NOT_FOUND' });
     expect(await pinsOf(army.id)).toEqual([]);
   });
 

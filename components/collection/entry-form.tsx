@@ -13,6 +13,7 @@ import {
 import { Autocomplete } from '@/components/autocomplete';
 import { Stepper } from '@/components/builder/stepper';
 import { TagField } from '@/components/collection/tag-field';
+import { useArmyNames } from '@/components/collection/use-army-names';
 import { Notice } from '@/components/notice';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -51,6 +52,7 @@ export const blankEntry: CollectionEntryFormInput = {
 export const kindLabels = {
   stands: 'kindStands',
   hero: 'hero',
+  camp: 'camp',
 } as const satisfies Record<CollectionEntryKind, string>;
 
 const firstTagError = (errors: FieldErrors<CollectionEntryFormInput>) =>
@@ -113,6 +115,7 @@ export function EntryForm({
   const g = useTranslations('games');
   const describe = useErrorMessage();
   const troopTypeLabel = useTroopTypeLabel();
+  const armyNames = useArmyNames();
   const id = useId();
   const [failure, setFailure] = useState<string>();
   const [draftTag, setDraftTag] = useState('');
@@ -130,25 +133,41 @@ export function EntryForm({
   });
   const troopType = useWatch({ control, name: 'troopType' });
   const kind = useWatch({ control, name: 'kind' }) ?? 'stands';
+  const chosenGames =
+    useWatch({ control, name: 'games' }) ?? defaultGamesOf(kind);
   const hero = kind === 'hero';
+  const camp = kind === 'camp';
   const standsFields = useRef<Pick<
     CollectionEntryFormInput,
     'troopType' | 'games'
   > | null>(null);
+  const campArmies = useRef<CollectionEntryFormInput['armies']>(undefined);
+  const gamesLeaving = (current: CollectionEntryKind) =>
+    current === 'hero' ? undefined : getValues('games');
   const changeKind = (next: CollectionEntryKind) => {
-    if (next === 'hero') {
+    const current = getValues('kind') ?? 'stands';
+    if (current === 'stands') {
       standsFields.current = {
         troopType: getValues('troopType'),
         games: getValues('games'),
       };
-      setValue('troopType', null);
-      setValue('games', undefined);
-    } else if (standsFields.current) {
-      setValue('troopType', standsFields.current.troopType);
-      setValue('games', standsFields.current.games);
-    } else {
-      setValue('games', undefined);
     }
+    if (next === 'stands') {
+      setValue('troopType', standsFields.current?.troopType ?? null);
+      setValue(
+        'games',
+        standsFields.current
+          ? standsFields.current.games
+          : gamesLeaving(current),
+      );
+    } else {
+      setValue('troopType', null);
+      setValue('games', next === 'hero' ? undefined : gamesLeaving(current));
+    }
+    if (current === 'camp') {
+      campArmies.current = getValues('armies');
+    }
+    setValue('armies', next === 'camp' ? campArmies.current : undefined);
     setValue('kind', next, { shouldValidate: true });
   };
 
@@ -157,6 +176,7 @@ export function EntryForm({
   const troopTypeError = describe(errors.troopType?.message);
   const tagsError = describe(firstTagError(errors));
   const gamesError = describe(errors.games?.message);
+  const armiesError = describe(errors.armies?.message);
   const notesError = describe(errors.notes?.message);
 
   const save = handleSubmit(async (entry) => {
@@ -240,7 +260,7 @@ export function EntryForm({
           <FieldMessage id={`${id}-count-message`} error={countError} />
         </div>
 
-        {!hero && (
+        {kind === 'stands' && (
           <div className="flex flex-col gap-2">
             <Controller
               control={control}
@@ -325,6 +345,46 @@ export function EntryForm({
             );
           }}
         />
+
+        {camp && chosenGames.includes('triumph') && (
+          <div className="flex flex-col gap-2">
+            <Controller
+              control={control}
+              name="armies"
+              render={({ field }) => (
+                <Autocomplete<string>
+                  multiple
+                  id={`${id}-armies`}
+                  label={t('campArmies')}
+                  options={armyNames.ids}
+                  optionLabel={armyNames.labelOf}
+                  empty={t('campArmiesEmpty')}
+                  value={field.value ?? []}
+                  removeLabel={(army) =>
+                    t('removeCampArmy', { name: armyNames.labelOf(army) })
+                  }
+                  invalid={!!armiesError}
+                  describedBy={`${id}-armies-message`}
+                  onValueChange={(armies) => {
+                    field.onChange(armies);
+                    field.onBlur();
+                  }}
+                  onBlur={field.onBlur}
+                />
+              )}
+            />
+            {armiesError ? (
+              <FieldMessage id={`${id}-armies-message`} error={armiesError} />
+            ) : (
+              <p
+                id={`${id}-armies-message`}
+                className="text-xs text-muted-foreground"
+              >
+                {t('campArmiesHint')}
+              </p>
+            )}
+          </div>
+        )}
 
         <Controller
           control={control}

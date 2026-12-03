@@ -93,6 +93,7 @@ export type CollectionEntriesTable = {
   troop_type: string | null;
   tags: string;
   games: Generated<string>;
+  armies: Generated<string>;
   status: CollectionStatus;
   notes: string;
   created_at: Timestamp;

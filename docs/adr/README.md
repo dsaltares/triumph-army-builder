@@ -51,6 +51,7 @@ reconstruct from the code. Everything else belongs in `docs/DOMAIN.md` (how the 
 | [0041](0041-a-share-code-deflates-its-payload.md) | Deflate a share code's payload from version 2, with a synchronous codec | Accepted | 2026-10-09 |
 | [0042](0042-a-data-version-can-be-bumped-by-hand.md) | Let the curation bump the data version by hand | Accepted | 2026-10-09 |
 | [0043](0043-an-unchanged-army-reads-at-the-current-version.md) | Read a list at the current data version when nothing it reads has changed | Accepted | 2026-10-09 |
+| [0044](0044-a-camp-is-a-collection-entry-that-names-the-armies-it-suits.md) | Keep a camp as a collection entry that names the Triumph! armies it suits | Proposed | 2026-12-03 |
 
 ## How to add one
 

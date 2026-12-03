@@ -3,6 +3,7 @@ import { toast } from 'sonner';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Collection } from '@/components/collection/collection';
 import { Toaster } from '@/components/ui/sonner';
+import { bundlePaths } from '@/lib/data/bundle';
 import {
   insertCollectionEntry,
   listCollectionEntries,
@@ -13,17 +14,36 @@ import {
 } from '@/lib/db/collection-photos';
 import { serveApi } from '@/test/api';
 import { asSignedIn } from '@/test/auth-client';
+import { armyIndexEntry } from '@/test/fixtures/army';
 import { photoFile } from '@/test/photos';
 import { renderUi, type UiOptions } from '@/test/ui';
 
 vi.mock('next/navigation', () => import('@/test/next-navigation'));
 vi.mock('@/lib/auth/client', () => import('@/test/auth-client'));
 
+const mammothClans = armyIndexEntry({
+  id: 'army-mammoth-clans',
+  name: 'Mammoth Clans',
+});
+
+const goblinWarrens = armyIndexEntry({
+  id: 'army-goblin-warrens',
+  name: 'Goblin Warrens',
+});
+
 const api = serveApi({
   bundle: {
     'tag-words.json': [
       { word: 'hoplites', troopTypes: ['HFT', 'SPR'], options: 10 },
     ],
+    [bundlePaths.index]: {
+      meta: {
+        source: 'https://meshwesh.example.test',
+        fetchedAt: '2026-09-17T00:00:00.000Z',
+        contentHash: 'abcdef01',
+      },
+      armies: [mammothClans, goblinWarrens],
+    },
   },
 });
 
@@ -55,6 +75,25 @@ const ownHamilcar = () =>
     notes: '',
     at: new Date(Date.UTC(2026, 8, 19, 10)).toISOString(),
   });
+
+const ownBaggage = () =>
+  insertCollectionEntry(api.database(), {
+    id: 'entry-baggage',
+    userId: owner,
+    kind: 'camp',
+    name: 'Baggage train',
+    count: 1,
+    status: 'painted',
+    troopType: null,
+    tags: [],
+    games: ['triumph'],
+    armies: [mammothClans.id],
+    notes: '',
+    at: new Date(Date.UTC(2026, 8, 20, 10)).toISOString(),
+  });
+
+const armyListsInput = () =>
+  dialog().getByRole('combobox', { name: 'Army lists it suits' });
 
 const open = (options: UiOptions = {}) =>
   renderUi(<Collection />, {
@@ -307,6 +346,92 @@ describe('Collection entries', () => {
     expect(
       dialog().queryByRole('combobox', { name: 'Fields as' }),
     ).not.toBeInTheDocument();
+  });
+
+  it('adds a camp from the stands form, naming the army lists it suits', async () => {
+    const { user } = open();
+
+    await user.click(await screen.findByRole('button', { name: 'Add stands' }));
+    await user.type(
+      dialog().getByRole('textbox', { name: 'Name' }),
+      'Baggage train',
+    );
+    await pickTroopType(user, 'BAD');
+    await user.click(dialog().getByRole('radio', { name: 'Camp' }));
+
+    expect(
+      dialog().queryByRole('combobox', { name: 'Fields as' }),
+    ).not.toBeInTheDocument();
+    expect(armyListsInput()).toHaveAccessibleDescription(
+      /A camp matches the army lists you pick here/,
+    );
+    await user.type(armyListsInput(), 'Mamm');
+    await user.click(
+      await screen.findByRole('option', { name: /^Mammoth Clans · / }),
+    );
+    await user.keyboard('{Escape}');
+    await user.click(
+      dialog().getByRole('button', { name: 'Add to collection' }),
+    );
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    const [row] = screen.getAllByRole('row').slice(1);
+    expect(within(row as HTMLElement).getByText('Camp')).toBeInTheDocument();
+    expect(
+      await within(row as HTMLElement).findByText('For Mammoth Clans'),
+    ).toBeInTheDocument();
+    expect(await stored()).toEqual([
+      expect.objectContaining({
+        kind: 'camp',
+        name: 'Baggage train',
+        games: ['triumph'],
+        armies: [mammothClans.id],
+      }),
+    ]);
+  });
+
+  it('asks for army lists only while the camp is kept for Triumph!', async () => {
+    const { user } = open();
+
+    await user.click(await screen.findByRole('button', { name: 'Add stands' }));
+    await user.click(dialog().getByRole('radio', { name: 'Camp' }));
+    await user.click(
+      dialog().getByRole('checkbox', { name: 'Fantasy Triumph' }),
+    );
+    await user.click(dialog().getByRole('checkbox', { name: 'Triumph!' }));
+
+    expect(
+      dialog().queryByRole('combobox', { name: 'Army lists it suits' }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('turns a camp back into stands, letting go of its army lists', async () => {
+    await ownBaggage();
+    const { user } = open();
+
+    await user.click(
+      await screen.findByRole('button', { name: 'Edit Baggage train' }),
+    );
+    await user.click(dialog().getByRole('radio', { name: 'Stands' }));
+    await pickTroopType(user, 'BAD');
+    await user.click(dialog().getByRole('button', { name: 'Save changes' }));
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(await stored()).toEqual([
+      expect.objectContaining({ kind: 'stands', troopType: 'BAD' }),
+    ]);
+  });
+
+  it('opens the camp form from a link, with the army it was for', async () => {
+    open({ searchParams: `?new=camp&army=${goblinWarrens.id}` });
+
+    await screen.findByRole('dialog');
+    expect(dialog().getByRole('radio', { name: 'Camp' })).toBeChecked();
+    expect(
+      await dialog().findByRole('button', {
+        name: /^Remove Goblin Warrens · /,
+      }),
+    ).toBeInTheDocument();
   });
 
   it('edits a hero, keeping it a hero', async () => {

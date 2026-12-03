@@ -1,12 +1,18 @@
-import type { FantasyCardCode } from '../../data/schema.ts';
+import type { FantasyCardCode, Game } from '../../data/schema.ts';
 import type { PricedBattleCard } from '../battle-cards/costs.ts';
 import type { ListedCard } from '../battle-cards/listing.ts';
+import { campCoverage, triumphNeedsCamp } from '../collection/camp-coverage.ts';
 import {
+  type CampCollectionEntry,
   type CollectionEntry,
   type CollectionPin,
   coverage,
 } from '../collection/coverage.ts';
-import { type HeroKind, triumphStands } from '../collection/entry.ts';
+import {
+  type HeroKind,
+  triumphCamps,
+  triumphStands,
+} from '../collection/entry.ts';
 import {
   type ListCoverage,
   listCoverage,
@@ -56,7 +62,7 @@ export type SharedView = ListReading & { kind: 'shared'; list: SharedList };
 
 export type CollectionReading =
   | { kind: 'needsAccount' }
-  | ({ kind: 'coverage' } & ListCoverage);
+  | ({ kind: 'coverage'; armyListId: string } & ListCoverage);
 
 export type SavedView = ListReading & {
   kind: 'saved';
@@ -66,7 +72,10 @@ export type SavedView = ListReading & {
 
 export type NamedCollectionEntry = CollectionEntry & { name: string };
 
-export type CollectedEntry = NamedCollectionEntry | HeroKind;
+export type CollectedEntry =
+  | NamedCollectionEntry
+  | HeroKind
+  | (CampCollectionEntry & { name: string; games?: readonly Game[] });
 
 export type DraftList = {
   name: string;
@@ -149,13 +158,20 @@ export const collectionReading = (
     return { kind: 'needsAccount' };
   }
   const entries = triumphStands(collection);
+  const covered = coverage(selection, armyList, entries, pins);
+  const camp =
+    covered.stands > 0 && triumphNeedsCamp(selection)
+      ? [
+          campCoverage(
+            { army: armyList.id, description: armyList.name },
+            triumphCamps(collection),
+          ),
+        ]
+      : [];
   return {
     kind: 'coverage',
-    ...listCoverage(
-      sheet,
-      coverage(selection, armyList, entries, pins),
-      entries,
-    ),
+    armyListId: armyList.id,
+    ...listCoverage(sheet, covered, entries, camp),
     entries: collection.length,
   };
 };

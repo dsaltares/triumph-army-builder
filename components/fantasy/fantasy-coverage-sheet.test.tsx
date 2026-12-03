@@ -150,6 +150,18 @@ describe('FantasyCoverageSheet', () => {
     );
   });
 
+  it('needs a camp, and offers to add one kept for Fantasy Triumph', async () => {
+    await signIn();
+    await addEntry({ id: 'Triumph cavalry', count: 5, games: ['triumph'] });
+
+    const sheet = await openSheet();
+
+    const camp = await sheet.findByRole('table', { name: 'Camp' });
+    expect(
+      within(camp).getByRole('link', { name: 'Add an entry' }),
+    ).toHaveAttribute('href', '/collection?new=camp&game=fantasy');
+  });
+
   it('reads none of the stands kept for Triumph! alone', async () => {
     await signIn();
     await addEntry({ id: 'Triumph cavalry', count: 5, games: ['triumph'] });
@@ -157,7 +169,7 @@ describe('FantasyCoverageSheet', () => {
     const sheet = await openSheet();
 
     expect(
-      await sheet.findByText(/^0 of [\d.]+ points covered · 6 to buy$/),
+      await sheet.findByText(/^0 of [\d.]+ points covered · 7 to buy$/),
     ).toBeInTheDocument();
   });
 });

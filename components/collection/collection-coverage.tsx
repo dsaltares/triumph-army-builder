@@ -40,6 +40,7 @@ import type {
 } from '@/lib/domain/collection/list-coverage';
 import { formatPoints } from '@/lib/format';
 import {
+  campEntryParam,
   heroEntryParam,
   newCollectionEntryUrl,
   routes,
@@ -57,6 +58,7 @@ const headingKeys = [
 
 type ReadDemand = {
   armyId: string | null;
+  armyListId: string | null;
   game: Game;
   line: CoverageLine;
 };
@@ -68,6 +70,30 @@ export type CoverageTable = {
   id: string;
   name: string;
   options: readonly CoverageOption[];
+};
+
+export const withCampTable = (
+  tables: readonly CoverageTable[],
+  camp: readonly CoverageOption[],
+  name: string,
+): readonly CoverageTable[] =>
+  camp.length === 0 ? tables : [...tables, { id: 'camp', name, options: camp }];
+
+const gameParam = (game: Game) => (game === 'triumph' ? undefined : game);
+
+const newEntryUrl = ({ line, game, armyListId }: ReadDemand) => {
+  switch (line.kind) {
+    case 'hero':
+      return newCollectionEntryUrl(heroEntryParam);
+    case 'camp':
+      return newCollectionEntryUrl(
+        campEntryParam,
+        gameParam(game),
+        armyListId ?? undefined,
+      );
+    case 'stands':
+      return newCollectionEntryUrl(line.troopType ?? '', gameParam(game));
+  }
 };
 
 const useCoverageWords = () => useTranslations('coverage');
@@ -194,20 +220,13 @@ const rowActionClass = 'text-xs';
 function RowActions(demand: ReadDemand) {
   const t = useCoverageWords();
   const pinning = pinnable(demand);
-  const { line, game } = demand;
+  const { line } = demand;
   return (
     <div className="flex gap-2">
       {pinning && <CoverWith {...pinning} className={rowActionClass} />}
       {line.toBuy > 0 && (
         <Link
-          href={
-            line.troopType === null
-              ? newCollectionEntryUrl(heroEntryParam)
-              : newCollectionEntryUrl(
-                  line.troopType,
-                  game === 'triumph' ? undefined : game,
-                )
-          }
+          href={newEntryUrl(demand)}
           className={cn(
             buttonVariants({ variant: 'outline', size: 'touch' }),
             rowActionClass,
@@ -230,7 +249,9 @@ function CoverageRow({
   return (
     <FrozenTableRow>
       <FrozenTableRowHeading>
-        <span className="font-medium">{line.name}</span>
+        <span className="font-medium">
+          {line.name || (line.kind === 'camp' ? t('camp') : '')}
+        </span>
         {description && (
           <span className="block text-xs text-pretty text-muted-foreground">
             {description}
@@ -262,11 +283,13 @@ function CoverageRow({
 
 export function Coverage({
   armyId,
+  armyListId = null,
   game,
   summary,
   tables,
 }: {
   armyId: string | null;
+  armyListId?: string | null;
   game: Game;
   summary: CoverageSummary;
   tables: readonly CoverageTable[];
@@ -308,8 +331,9 @@ export function Coverage({
               <FrozenTableGroup key={option.id}>
                 {option.lines.map((line) => (
                   <CoverageRow
-                    key={line.troopType ?? heroEntryParam}
+                    key={line.troopType ?? line.kind}
                     armyId={armyId}
+                    armyListId={armyListId}
                     game={game}
                     line={line}
                     description={option.description}
@@ -331,14 +355,16 @@ export function CoverageReading({
   armyId: string | null;
   collection: CollectionReading;
 }) {
+  const t = useCoverageWords();
   return collection.kind === 'needsAccount' ? (
     <NeedsAccount />
   ) : (
     <Coverage
       armyId={armyId}
+      armyListId={collection.armyListId}
       game="triumph"
       summary={collection}
-      tables={collection.contingents}
+      tables={withCampTable(collection.contingents, collection.camp, t('camp'))}
     />
   );
 }

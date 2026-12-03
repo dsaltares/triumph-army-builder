@@ -32,7 +32,7 @@ import { matchesAllTerms, searchTerms } from '../text-search.ts';
 import type { TroopTypeNames } from '../troop-types.ts';
 import { type CollectionEntry, coverage } from './coverage.ts';
 import { type TagMatcher, tagMatcher } from './description-words.ts';
-import { type HeroKind, triumphStands } from './entry.ts';
+import { type NotStandsKind, triumphStands } from './entry.ts';
 import {
   addNode,
   connect,
@@ -915,7 +915,7 @@ const namedLike = (
 
 export const buildableLists = (
   armyLists: readonly ArmyList[],
-  collection: readonly (CollectionEntry | HeroKind)[],
+  collection: readonly (CollectionEntry | NotStandsKind)[],
   costs: PointCosts,
   dataVersion: string,
   rules: ValidationRules = triumphRules,
