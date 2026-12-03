@@ -604,6 +604,28 @@ describe('Collection entries', () => {
       dialog().getByRole('img', { name: 'Hoplites · photo 2 of 2' }),
     ).toHaveAttribute('src', '/api/collection/photos/photo-back/display');
     expect(dialog().getByRole('button', { name: 'Next photo' })).toBeDisabled();
+
+    await user.keyboard('{ArrowLeft}');
+    expect(
+      dialog().getByRole('img', { name: 'Hoplites · photo 1 of 2' }),
+    ).toBeVisible();
+    await user.keyboard('{ArrowRight}');
+    expect(
+      dialog().getByRole('img', { name: 'Hoplites · photo 2 of 2' }),
+    ).toBeVisible();
+
+    const firstThumb = dialog().getByRole('button', {
+      name: 'View photo 1 of 2',
+    });
+    expect(firstThumb.querySelector('img')).toHaveAttribute(
+      'src',
+      '/api/collection/photos/photo-front/thumb',
+    );
+    await user.click(firstThumb);
+    expect(
+      dialog().getByRole('img', { name: 'Hoplites · photo 1 of 2' }),
+    ).toBeVisible();
+    expect(firstThumb).toHaveAttribute('aria-current', 'true');
   });
 
   it('adds an entry with the photos picked on the form, in the order they were picked', async () => {

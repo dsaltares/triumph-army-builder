@@ -1,0 +1,30 @@
+name: Set up Node and Yarn
+description: Node from .nvmrc, Yarn through Corepack with its download cached and retried, then the install
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@v4
+      with:
+        node-version-file: .nvmrc
+    - run: corepack enable
+      shell: bash
+    - id: package-manager
+      run: echo "version=$(jq -r .packageManager package.json)" >> "$GITHUB_OUTPUT"
+      shell: bash
+    - uses: actions/cache@v4
+      with:
+        path: ~/.cache/node/corepack
+        key: corepack-${{ runner.os }}-${{ steps.package-manager.outputs.version }}
+    # repo.yarnpkg.com sometimes stalls a download for minutes, so each try is
+    # cut short and tried again.
+    - run: |
+        for attempt in 1 2 3; do
+          timeout 60 corepack install && exit 0
+          echo "Corepack could not fetch Yarn (attempt $attempt)"
+          sleep $((attempt * 10))
+        done
+        exit 1
+      shell: bash
+    - run: yarn install --immutable
+      shell: bash

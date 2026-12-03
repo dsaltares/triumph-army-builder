@@ -17,11 +17,7 @@ jobs:
     name: ${{ matrix.task }}
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version-file: .nvmrc
-      - run: corepack enable
-      - run: yarn install --immutable
+      - uses: ./.github/actions/setup
       - run: yarn ${{ matrix.task }}
 
   e2e:
@@ -29,11 +25,7 @@ jobs:
     name: test:e2e
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version-file: .nvmrc
-      - run: corepack enable
-      - run: yarn install --immutable
+      - uses: ./.github/actions/setup
       - id: playwright-version
         run: echo "version=$(yarn info @playwright/test --json | jq -r .children.Version)" >> "$GITHUB_OUTPUT"
       - uses: actions/cache@v4
