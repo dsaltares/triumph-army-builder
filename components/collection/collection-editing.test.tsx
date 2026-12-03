@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { toast } from 'sonner';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Collection } from '@/components/collection/collection';
@@ -510,6 +510,26 @@ describe('Collection entries', () => {
     expect(
       await screen.findByRole('img', { name: 'Photo of Spartans' }),
     ).toHaveAttribute('src', '/api/collection/photos/photo-1/thumb');
+  });
+
+  it('adds photos dropped on or pasted into the new entry form', async () => {
+    const { user } = open();
+    await addSpartans(user);
+    await waitFor(() =>
+      expect(dialog().getByRole('button', { name: 'Add photo' })).toBeEnabled(),
+    );
+
+    fireEvent.drop(dialog().getByRole('region', { name: 'Photos' }), {
+      dataTransfer: { types: ['Files'], files: [await photoFile('front.jpg')] },
+    });
+    fireEvent.paste(document, {
+      clipboardData: { files: [await photoFile('back.jpg')] },
+    });
+
+    expect(
+      await dialog().findByRole('img', { name: 'New photo 2 of 2' }),
+    ).toBeInTheDocument();
+    expect(dialog().getByText('2 of 6')).toBeInTheDocument();
   });
 
   it('takes only as many photos as the entry has room for', async () => {

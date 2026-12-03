@@ -718,7 +718,7 @@
     "photos": "Fotos",
     "photosHint": "La primera foto es la miniatura en tu colección",
     "photoCount": "{count} de {limit}",
-    "noPhotos": "Aún no hay fotos · añade una de estas peanas, pintadas o no",
+    "noPhotos": "Aún no hay fotos · añade, arrastra o pega una de estas peanas, pintadas o no",
     "addPhoto": "Añadir foto",
     "addPhotoShort": "Añadir",
     "photoFiles": "Archivos de foto",

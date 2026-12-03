@@ -12,6 +12,10 @@ import {
   UploadStatus,
 } from '@/components/collection/entry-photos';
 import type { PhotoUploading } from '@/components/collection/upload-photos';
+import {
+  dropTargetClass,
+  usePhotoDrop,
+} from '@/components/collection/use-photo-drop';
 import { Notice } from '@/components/notice';
 import { Button } from '@/components/ui/button';
 import { useErrorMessage } from '@/components/use-error-message';
@@ -95,14 +99,33 @@ export function PendingPhotos({
   };
   const limit = room ? photoLimitReached(room) : null;
   const space = room ? photoSpace(room) : 0;
+  const full = disabled || !overview.data || limit !== null;
+
+  const append = (picked: readonly File[]) =>
+    onChange([
+      ...photos,
+      ...picked.slice(0, space).map((file) => {
+        picks.current += 1;
+        return { id: `${id}-${picks.current}`, file };
+      }),
+    ]);
+
+  const { dragging, dropProps } = usePhotoDrop({
+    disabled: full,
+    onFiles: append,
+  });
 
   return (
-    <section aria-labelledby={`${id}-photos`} className="flex flex-col gap-2">
+    <section
+      aria-labelledby={`${id}-photos`}
+      className={dropTargetClass(dragging)}
+      {...dropProps}
+    >
       <PhotosHeader
         id={`${id}-photos`}
         count={photos.length}
         limit={overview.data?.perEntry}
-        disabled={disabled || !overview.data || limit !== null}
+        disabled={full}
         onAdd={() => input.current?.click()}
       />
       {photos.length > 0 && (
@@ -141,13 +164,7 @@ export function PendingPhotos({
         onChange={(event) => {
           const picked = [...(event.target.files ?? [])];
           event.target.value = '';
-          onChange([
-            ...photos,
-            ...picked.slice(0, space).map((file) => {
-              picks.current += 1;
-              return { id: `${id}-${picks.current}`, file };
-            }),
-          ]);
+          append(picked);
         }}
       />
     </section>
