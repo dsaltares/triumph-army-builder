@@ -12,6 +12,10 @@ import { useId, useRef, useState } from 'react';
 import { photoPath } from '@/components/collection/photo-urls';
 import type { PhotoUploading } from '@/components/collection/upload-photos';
 import { useEntryPhotos } from '@/components/collection/use-entry-photos';
+import {
+  dropTargetClass,
+  usePhotoDrop,
+} from '@/components/collection/use-photo-drop';
 import { Notice } from '@/components/notice';
 import { Button } from '@/components/ui/button';
 import {
@@ -224,14 +228,23 @@ export function EntryPhotos({
   const { list, overview, limit, uploading, failure, add, move, remove } =
     useEntryPhotos(entryId, initialFailure);
   const ready = overview.data !== undefined;
+  const full = !ready || limit !== null || uploading !== null;
+  const { dragging, dropProps } = usePhotoDrop({
+    disabled: full,
+    onFiles: add,
+  });
 
   return (
-    <section aria-labelledby={`${id}-photos`} className="flex flex-col gap-2">
+    <section
+      aria-labelledby={`${id}-photos`}
+      className={dropTargetClass(dragging)}
+      {...dropProps}
+    >
       <PhotosHeader
         id={`${id}-photos`}
         count={list.length}
         limit={overview.data?.perEntry}
-        disabled={!ready || limit !== null || uploading !== null}
+        disabled={full}
         onAdd={() => input.current?.click()}
       />
       {list.length > 0 && (

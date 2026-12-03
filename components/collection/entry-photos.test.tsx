@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { EntryPhotos } from '@/components/collection/entry-photos';
 import { insertCollectionEntry } from '@/lib/db/collection';
@@ -86,7 +86,7 @@ describe('EntryPhotos', () => {
 
     expect(
       await screen.findByText(
-        'No photos yet · add one of these stands, painted or not',
+        'No photos yet · add, drop or paste one of these stands, painted or not',
       ),
     ).toBeInTheDocument();
     await waitFor(() => expect(addPhotoButton()).toBeEnabled());
@@ -105,6 +105,43 @@ describe('EntryPhotos', () => {
       expect.objectContaining({ id: 'photo-1', width: 1200, height: 900 }),
     ]);
     expect(await api.photos().read('photo-1', 'display')).toBeDefined();
+  });
+
+  it('uploads a photo dropped on the photos section', async () => {
+    open();
+    await waitFor(() => expect(addPhotoButton()).toBeEnabled());
+    const section = screen.getByRole('region', { name: 'Photos' });
+    const dataTransfer = {
+      types: ['Files'],
+      files: [await photoFile('hoplites.jpg')],
+    };
+
+    fireEvent.dragEnter(section, { dataTransfer });
+    fireEvent.drop(section, { dataTransfer });
+
+    expect(
+      await screen.findByRole('img', { name: 'Hoplites · photo 1 of 1' }),
+    ).toBeInTheDocument();
+    expect(await stored()).toHaveLength(1);
+  });
+
+  it('uploads a photo pasted while it is open, and leaves anything but images alone', async () => {
+    open();
+    await waitFor(() => expect(addPhotoButton()).toBeEnabled());
+
+    fireEvent.paste(document, {
+      clipboardData: { files: [new File(['notes'], 'notes.txt')] },
+    });
+    expect(
+      fireEvent.paste(document, {
+        clipboardData: { files: [await photoFile('hoplites.jpg')] },
+      }),
+    ).toBe(false);
+
+    expect(
+      await screen.findByRole('img', { name: 'Hoplites · photo 1 of 1' }),
+    ).toBeInTheDocument();
+    expect(await stored()).toHaveLength(1);
   });
 
   it('shrinks a photo to 2048 px on the long edge and sends it as WebP', async () => {

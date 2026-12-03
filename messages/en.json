@@ -753,7 +753,7 @@
     "photos": "Photos",
     "photosHint": "The first photo is the thumbnail on your collection",
     "photoCount": "{count} of {limit}",
-    "noPhotos": "No photos yet · add one of these stands, painted or not",
+    "noPhotos": "No photos yet · add, drop or paste one of these stands, painted or not",
     "addPhoto": "Add photo",
     "addPhotoShort": "Add",
     "photoFiles": "Photo files",
