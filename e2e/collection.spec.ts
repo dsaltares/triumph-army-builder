@@ -62,6 +62,21 @@ test('an entry with a photo shrunk in the browser shows on the collection and co
     .poll(() => cover.evaluate((image: HTMLImageElement) => image.naturalWidth))
     .toBe(400);
 
+  await page.getByRole('button', { name: 'Add stands' }).click();
+  await dialog.getByRole('textbox', { name: 'Name' }).fill('Sun pavilion');
+  await dialog.getByRole('radio', { name: 'Camp' }).click();
+  await dialog
+    .getByRole('combobox', { name: 'Army lists it suits' })
+    .fill('Sunspire');
+  await page.getByRole('option', { name: /^Sunspire Dominion · / }).click();
+  await dialog
+    .getByRole('combobox', { name: 'Army lists it suits' })
+    .press('Tab');
+  await dialog.getByRole('radio', { name: 'Painted', exact: true }).click();
+  await dialog.getByRole('button', { name: 'Add to collection' }).click();
+  await expect(dialog).toBeHidden();
+  await expect(page.getByText('For Sunspire Dominion')).toBeVisible();
+
   await page.goto(`/armies/${await armyId(request, 'Sunspire Dominion')}`);
   await page.getByRole('button', { name: 'New list' }).click();
   await expect(page).toHaveURL(/\?list=/);
@@ -95,7 +110,8 @@ test('an entry with a photo shrunk in the browser shows on the collection and co
     ),
   ).toBeVisible();
   await expect(coverage.getByText('Sun chariots × 2')).toBeVisible();
-  await expect(coverage.getByText('✓ Match')).toBeVisible();
+  await expect(coverage.getByText('Sun pavilion × 1')).toBeVisible();
+  await expect(coverage.getByText('✓ Match')).toHaveCount(2);
 });
 
 test('an army the collection builds opens as a view, and is saved only when edited', async ({

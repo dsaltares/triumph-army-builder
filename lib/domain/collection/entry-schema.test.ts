@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   collectionEntryFormSchema,
+  entryArmyLimit,
   entryNotesMaxLength,
   entryTagLimit,
   entryTagMaxLength,
@@ -92,6 +93,40 @@ describe('collectionEntryFormSchema', () => {
 
   it('refuses a hero that fields as a troop type', () => {
     expect(refusal({ kind: 'hero' })).toEqual(['heroHasNoTroopType']);
+  });
+
+  it('accepts a camp of either game, with no troop type and the armies it suits once each', () => {
+    expect(
+      collectionEntryFormSchema.parse({
+        ...phalangites,
+        kind: 'camp',
+        troopType: null,
+        games: ['triumph', 'fantasy'],
+        armies: ['army-1', ' army-2 ', 'army-1'],
+      }),
+    ).toMatchObject({
+      kind: 'camp',
+      troopType: null,
+      games: ['triumph', 'fantasy'],
+      armies: ['army-1', 'army-2'],
+    });
+  });
+
+  it('refuses a camp that fields as a troop type', () => {
+    expect(refusal({ kind: 'camp' })).toEqual(['campHasNoTroopType']);
+  });
+
+  it('refuses a camp naming more armies than it can hold', () => {
+    expect(
+      refusal({
+        kind: 'camp',
+        troopType: null,
+        armies: Array.from(
+          { length: entryArmyLimit + 1 },
+          (_, index) => `army-${index}`,
+        ),
+      }),
+    ).toEqual(['tooManyArmies']);
   });
 
   it('keeps the games in their own order, once each', () => {

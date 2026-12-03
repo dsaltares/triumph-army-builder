@@ -809,3 +809,11 @@ hero's name and tags, and never to stand entries, where it would be counted twic
 or never painted as what it is. Statuses and the to-buy and to-paint totals treat both kinds the
 same, and a pin is Triumph! only until #45 gives a Fantasy unit or hero a key to pin against.
 Which armies a collection can build ignores hero entries, because no Triumph! army list has heroes.
+
+**Camp entries.** Every army fields one camp (§4), so ADR
+[0044](adr/0044-a-camp-is-a-collection-entry-that-names-the-armies-it-suits.md) makes a camp a third
+kind of entry: no troop type, either game, and the Triumph! army lists it suits. A list with stands
+raises one camp demand, none if it took No Camp (`NC`, or `noCamp` in Fantasy Triumph), filled only
+by camp entries and worth no points. In Triumph! a camp is a match when it names the army or a tag
+is a word of the army's name; in Fantasy Triumph when a tag is a word of a unit's or hero's name or
+tags. Any other camp kept for the game is a stand-in. Buildable armies ignore camps.

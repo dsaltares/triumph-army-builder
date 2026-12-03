@@ -95,6 +95,23 @@ const entry = (
   ...overrides,
 });
 
+const camp = (
+  name: string,
+  overrides: Partial<{ armies: string[]; tags: string[] }> = {},
+): CollectedEntry => ({
+  id: name,
+  name,
+  kind: 'camp',
+  count: 1,
+  armies: [],
+  tags: [],
+  games: ['triumph'],
+  status: 'painted',
+  ...overrides,
+});
+
+const lagashBaggage = camp('Lagash baggage', { armies: [armyList.id] });
+
 const saved = (selection: ArmySelection): TriumphSavedArmy => ({
   id: 'saved-1',
   game: 'triumph',
@@ -255,6 +272,7 @@ describe('CollectionCoverage', () => {
     await show([
       entry('Lagash spearmen', 6, 'SPR', { tags: ['spearmen'] }),
       entry('Sunspire archers', 2, 'ARC', { tags: ['archers'] }),
+      lagashBaggage,
     ]);
 
     expect(
@@ -267,7 +285,7 @@ describe('CollectionCoverage', () => {
         'Your collection covers every stand, all of them painted',
       ),
     ).toBeVisible();
-    expect(screen.getAllByText('✓ Ready')).toHaveLength(2);
+    expect(screen.getAllByText('✓ Ready')).toHaveLength(3);
     expect(
       screen.queryByRole('link', { name: 'Add an entry' }),
     ).not.toBeInTheDocument();
@@ -281,7 +299,7 @@ describe('CollectionCoverage', () => {
 
     expect(
       screen.getByText(
-        `${4 * costs.SPR} of ${listPoints} points covered · 4 to buy`,
+        `${4 * costs.SPR} of ${listPoints} points covered · 5 to buy`,
       ),
     ).toBeVisible();
     expect(screen.queryByText(/Ur-Nanshe/)).not.toBeInTheDocument();
@@ -295,7 +313,7 @@ describe('CollectionCoverage', () => {
 
     expect(
       screen.getByText(
-        `${4 * costs.SPR} of ${listPoints} points covered · 4 to buy`,
+        `${4 * costs.SPR} of ${listPoints} points covered · 5 to buy`,
       ),
     ).toBeVisible();
     expect(screen.queryByText(/Goblin spears/)).not.toBeInTheDocument();
@@ -306,7 +324,7 @@ describe('CollectionCoverage', () => {
 
     expect(screen.queryByText('Your collection is empty')).toBeNull();
     expect(
-      screen.getByText(`0 of ${listPoints} points covered · 8 to buy`),
+      screen.getByText(`0 of ${listPoints} points covered · 9 to buy`),
     ).toBeVisible();
   });
 
@@ -315,7 +333,7 @@ describe('CollectionCoverage', () => {
 
     expect(
       screen.getByText(
-        `${4 * costs.SPR} of ${listPoints} points covered · 4 to buy`,
+        `${4 * costs.SPR} of ${listPoints} points covered · 5 to buy`,
       ),
     ).toBeVisible();
 
@@ -347,10 +365,51 @@ describe('CollectionCoverage', () => {
     );
   });
 
+  it('needs a camp, and offers to add one for this army', async () => {
+    await show([entry('Lagash spearmen', 6, 'SPR', { tags: ['spearmen'] })]);
+
+    const table = within(screen.getByRole('table', { name: 'Camp' }));
+    const baggage = row('Camp');
+    expect(field(baggage, 'Need').getByText('1')).toBeVisible();
+    expect(
+      field(baggage, 'From your collection').getByText(
+        'Nothing in your collection fields as this',
+      ),
+    ).toBeVisible();
+    expect(field(baggage, 'Still to do').getByText('✗ 1 to buy')).toBeVisible();
+    expect(table.getByRole('link', { name: 'Add an entry' })).toHaveAttribute(
+      'href',
+      `/collection?new=camp&army=${armyList.id}`,
+    );
+  });
+
+  it('covers the camp with one that names the army', async () => {
+    await show([
+      entry('Lagash spearmen', 6, 'SPR', { tags: ['spearmen'] }),
+      lagashBaggage,
+    ]);
+
+    const from = field(row('Camp'), 'From your collection');
+    expect(from.getByText('✓ Match')).toBeVisible();
+    expect(from.getByText('Lagash baggage × 1')).toBeVisible();
+  });
+
+  it('covers the camp with any other camp as a stand-in', async () => {
+    await show([
+      entry('Lagash spearmen', 6, 'SPR', { tags: ['spearmen'] }),
+      camp('Spare tents'),
+    ]);
+
+    const from = field(row('Camp'), 'From your collection');
+    expect(from.getByText('~ Stand-in')).toBeVisible();
+    expect(from.getByText('Spare tents × 1')).toBeVisible();
+  });
+
   it('marks a stand-in and counts its unpainted stands to paint', async () => {
     await show([
       entry('Lagash spearmen', 6, 'SPR', { tags: ['spearmen'] }),
       entry('Slingers', 2, 'ARC', { status: 'unpainted' }),
+      lagashBaggage,
     ]);
 
     expect(

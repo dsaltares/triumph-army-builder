@@ -43,13 +43,21 @@ export const unsavedListUrl = (code: string) =>
 
 export const heroEntryParam = 'hero';
 
+export const campEntryParam = 'camp';
+
 export const newCollectionEntryUrl = (
-  entry: TroopTypeCode | typeof heroEntryParam | '' = '',
+  entry:
+    | TroopTypeCode
+    | typeof heroEntryParam
+    | typeof campEntryParam
+    | '' = '',
   game?: Game,
+  army?: string,
 ) =>
   `${routes.collection}?${new URLSearchParams({
     new: entry,
     ...(game === undefined ? {} : { game }),
+    ...(army === undefined ? {} : { army }),
   })}`;
 
 export const sheetDispositions = ['attachment', 'inline'] as const;

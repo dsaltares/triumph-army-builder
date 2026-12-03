@@ -36,12 +36,23 @@ export type EntryEditing =
   | ({ entry: null } & NewEntry)
   | null;
 
+const kindValues = (
+  entry: CollectionEntry,
+): Pick<CollectionEntryFormInput, 'kind' | 'troopType' | 'armies'> => {
+  switch (entry.kind) {
+    case 'hero':
+      return { kind: 'hero', troopType: null };
+    case 'camp':
+      return { kind: 'camp', troopType: null, armies: entry.armies };
+    case 'stands':
+      return { troopType: entry.troopType };
+  }
+};
+
 const formValues = (entry: CollectionEntry): CollectionEntryFormInput => {
   const { name, count, tags, games, status, notes } = entry;
   return {
-    ...(entry.kind === 'hero'
-      ? { kind: 'hero', troopType: null }
-      : { troopType: entry.troopType }),
+    ...kindValues(entry),
     name,
     count,
     tags,
@@ -51,14 +62,25 @@ const formValues = (entry: CollectionEntry): CollectionEntryFormInput => {
   };
 };
 
-const newEntryValues = (draft: NewEntry): CollectionEntryFormInput =>
-  draft.kind === 'hero'
-    ? { ...blankEntry, kind: 'hero' }
-    : {
+const newEntryValues = (draft: NewEntry): CollectionEntryFormInput => {
+  switch (draft.kind) {
+    case 'hero':
+      return { ...blankEntry, kind: 'hero' };
+    case 'camp':
+      return {
+        ...blankEntry,
+        kind: 'camp',
+        armies: draft.army === undefined ? [] : [draft.army],
+        ...(draft.game === undefined ? {} : { games: [draft.game] }),
+      };
+    case 'stands':
+      return {
         ...blankEntry,
         troopType: draft.troopType,
         ...(draft.game === undefined ? {} : { games: [draft.game] }),
       };
+  }
+};
 
 function Cancel() {
   const t = useTranslations('collection');

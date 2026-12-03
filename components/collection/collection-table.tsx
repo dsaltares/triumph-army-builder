@@ -2,6 +2,7 @@ import { IconPencil, IconPhoto, IconTrash } from '@tabler/icons-react';
 import Image from 'next/image';
 import { useTranslations } from 'next-intl';
 import { photoPath } from '@/components/collection/photo-urls';
+import { useArmyNames } from '@/components/collection/use-army-names';
 import { SortHeading } from '@/components/sort-heading';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -86,6 +87,29 @@ function EntryCover({
   );
 }
 
+function KindBadge({ entry }: { entry: CollectionEntry }) {
+  const t = useTranslations('collection');
+  switch (entry.kind) {
+    case 'hero':
+      return <Badge variant="outline">{t('hero')}</Badge>;
+    case 'camp':
+      return <Badge variant="outline">{t('camp')}</Badge>;
+    case 'stands':
+      return <Badge variant="secondary">{entry.troopType}</Badge>;
+  }
+}
+
+function CampArmies({ armies }: { armies: readonly string[] }) {
+  const t = useTranslations('collection');
+  const { nameOf } = useArmyNames();
+  const named = armies.flatMap((army) => nameOf(army) ?? []);
+  return named.length === 0 ? null : (
+    <span className="mt-1 block text-xs text-pretty text-muted-foreground">
+      {t('campFor', { armies: named.join(' · ') })}
+    </span>
+  );
+}
+
 function EntryRow({
   entry,
   cover,
@@ -118,14 +142,11 @@ function EntryRow({
       </th>
       <td className={cn(cellClass, 'tabular-nums')}>{entry.count}</td>
       <td className={cellClass}>
-        {entry.kind === 'hero' ? (
-          <Badge variant="outline">{t('hero')}</Badge>
-        ) : (
-          <Badge variant="secondary">{entry.troopType}</Badge>
-        )}
+        <KindBadge entry={entry} />
         <span className="mt-1 block text-xs text-pretty text-muted-foreground">
           {entry.games.map((game) => g(game)).join(' · ')}
         </span>
+        {entry.kind === 'camp' && <CampArmies armies={entry.armies} />}
       </td>
       <td className={cellClass}>
         <Badge variant={statusBadges[entry.status]}>{t(entry.status)}</Badge>

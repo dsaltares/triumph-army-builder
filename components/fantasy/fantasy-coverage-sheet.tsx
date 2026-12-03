@@ -5,9 +5,9 @@ import { useMemo } from 'react';
 import { DraftCoverageSheet } from '@/components/builder/coverage-sheet';
 import {
   Coverage,
-  type CoverageTable,
   NeedsAccount,
   type SheetControl,
+  withCampTable,
 } from '@/components/collection/collection-coverage';
 import type { CollectionEntry } from '@/lib/domain/collection/entry';
 import { fantasyCoverage } from '@/lib/domain/collection/fantasy-coverage';
@@ -40,6 +40,7 @@ function FantasyCollectionCoverage({
   entries,
 }: FantasyCoverageProps & { entries: readonly CollectionEntry[] }) {
   const t = useTranslations('fantasyBuilder');
+  const c = useTranslations('coverage');
   const coverage = useMemo(
     () =>
       fantasyCoverage(
@@ -49,14 +50,18 @@ function FantasyCollectionCoverage({
       ),
     [selection, reference, entries],
   );
-  const tables: readonly CoverageTable[] = [
-    { id: 'units', name: t('units'), options: coverage.units },
-    {
-      id: 'heroes',
-      name: t('heroes'),
-      options: numberedHeroes(coverage.heroes, t('hero')),
-    },
-  ].filter(({ options }) => options.length > 0);
+  const tables = withCampTable(
+    [
+      { id: 'units', name: t('units'), options: coverage.units },
+      {
+        id: 'heroes',
+        name: t('heroes'),
+        options: numberedHeroes(coverage.heroes, t('hero')),
+      },
+    ].filter(({ options }) => options.length > 0),
+    coverage.camp,
+    c('camp'),
+  );
   return (
     <Coverage
       armyId={null}
