@@ -127,7 +127,7 @@ function Gallery({ entry, cover }: NonNullable<GalleryViewing>) {
         )}
       </div>
       {photos.length > 1 && (
-        <ul className="flex gap-2 overflow-x-auto p-1">
+        <ul className="mx-auto flex w-fit max-w-full gap-2 overflow-x-auto p-1">
           {photos.map((thumb, position) => {
             const selected = position === index;
             const thumbPlace = { position: position + 1, count: photos.length };
