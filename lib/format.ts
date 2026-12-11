@@ -233,6 +233,46 @@ const wholeNumber = perLocale((tag) => new Intl.NumberFormat(tag));
 export const formatCount = (count: number, locale: Locale) =>
   wholeNumber(locale).format(count);
 
+const byteUnits = [
+  { unit: 'gigabyte', size: 1e9 },
+  { unit: 'megabyte', size: 1e6 },
+  { unit: 'kilobyte', size: 1e3 },
+  { unit: 'byte', size: 1 },
+] as const;
+
+type ByteUnit = (typeof byteUnits)[number]['unit'];
+
+const sizeFormats = perLocale(
+  (tag) =>
+    Object.fromEntries(
+      byteUnits.map(({ unit }) => [
+        unit,
+        new Intl.NumberFormat(tag, {
+          style: 'unit',
+          unit,
+          unitDisplay: 'short',
+          maximumFractionDigits: 1,
+        }),
+      ]),
+    ) as Record<ByteUnit, Intl.NumberFormat>,
+);
+
+export const formatBytes = (bytes: number, locale: Locale) => {
+  const { unit, size } = byteUnits.find(({ size }) => bytes >= size) ?? {
+    unit: 'byte',
+    size: 1,
+  };
+  return sizeFormats(locale)[unit].format(bytes / size);
+};
+
+const wholePercent = perLocale(
+  (tag) =>
+    new Intl.NumberFormat(tag, { style: 'percent', maximumFractionDigits: 0 }),
+);
+
+export const formatShare = (part: number, whole: number, locale: Locale) =>
+  wholePercent(locale).format(whole === 0 ? 0 : part / whole);
+
 const regionNames = perLocale(
   (tag) => new Intl.DisplayNames(tag, { type: 'region', fallback: 'code' }),
 );

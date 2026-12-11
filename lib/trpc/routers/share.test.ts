@@ -232,7 +232,7 @@ describe('the events a share records', () => {
         user_id: owner,
         is_anonymous: 0,
         subject_id: shared.id,
-        props: '{}',
+        props: '{"game":"triumph"}',
         ip: carthage.ip,
         country: 'TN',
         region: 'Tunis',

@@ -42,7 +42,12 @@ export const shareRouter = router({
         });
         await recordEvent(
           trx,
-          writeEvent(ctx, at, { kind: 'share.minted' }, minted.id),
+          writeEvent(
+            ctx,
+            at,
+            { kind: 'share.minted', props: { game: minted.game } },
+            minted.id,
+          ),
         );
         return minted;
       }),

@@ -14,11 +14,12 @@ import { sweepPhotos } from '../photos/sweep.ts';
 import { hasPasswordCredential } from './accounts.ts';
 import {
   activeUserSeries,
+  conversions,
   type EventWindow,
   eventSeries,
   recordEvent,
   recordThrottledEvent,
-  signInSeries,
+  signInCounts,
   topCities,
   topCountries,
   topFilters,
@@ -48,6 +49,11 @@ import {
   reorderCollectionPhotos,
 } from './collection-photos.ts';
 import { listArmyPins, pinEntry, unpinEntries } from './collection-pins.ts';
+import {
+  listsByDataVersion,
+  mostBuiltArmies,
+  shareOpens,
+} from './list-insights.ts';
 import { migrateToLatest } from './migrator.ts';
 import {
   currentReferenceVersion,
@@ -656,7 +662,7 @@ describe('the admin stats', () => {
 
   beforeEach(async () => {
     await recordEvent(db, {
-      event: { kind: 'list.created' },
+      event: { kind: 'list.created', props: { game: 'triumph' } },
       actor: { userId: owner, isAnonymous: false },
       subjectId: 'army-1',
       origin: {
@@ -672,7 +678,7 @@ describe('the admin stats', () => {
     await recordThrottledEvent(
       db,
       {
-        event: { kind: 'list.edited' },
+        event: { kind: 'list.edited', props: { game: 'triumph' } },
         actor: { userId: owner, isAnonymous: false },
         subjectId: 'army-1',
         origin: { ip: null, location: null },
@@ -733,9 +739,9 @@ describe('the admin stats', () => {
     }
   });
 
-  it('splits sign-ins by method through the kind index', async () => {
+  it('counts sign-ins by method through the kind index', async () => {
     for (const window of windows) {
-      await signInSeries(db, { ...window, bucket: 'day' });
+      await signInCounts(db, window);
     }
 
     const plans = plansFor(/json_extract\(props, '\$\.method'\) as "method"/);
@@ -765,7 +771,12 @@ describe('the admin stats', () => {
   });
 
   it('counts the totals by reading each table once, which a dashboard accepts', async () => {
-    await usageTotals(db, 'all');
+    await usageTotals(db, {
+      audience: 'all',
+      game: null,
+      added: { from: at(20), to: at(27) },
+      addedBefore: { from: at(13), to: at(20) },
+    });
 
     expect(
       Object.fromEntries(
@@ -777,11 +788,49 @@ describe('the admin stats', () => {
     ).toEqual({
       users: 'SCAN users',
       armies:
-        'SCAN armies USING COVERING INDEX armies_user_id_updated_at | SEARCH users USING INDEX sqlite_autoindex_users_1 (id=?)',
+        'SCAN armies | SEARCH users USING INDEX sqlite_autoindex_users_1 (id=?)',
       shares:
-        'SCAN shares USING COVERING INDEX shares_user_id | SEARCH users USING INDEX sqlite_autoindex_users_1 (id=?) LEFT-JOIN',
+        'SCAN shares | SEARCH users USING INDEX sqlite_autoindex_users_1 (id=?) LEFT-JOIN',
       collection_entries:
-        'SCAN collection_entries USING COVERING INDEX collection_entries_user_id_updated_at | SEARCH users USING INDEX sqlite_autoindex_users_1 (id=?)',
+        'SCAN collection_entries | SEARCH users USING INDEX sqlite_autoindex_users_1 (id=?) | CORRELATED SCALAR SUBQUERY 1 | SCAN json_each VIRTUAL TABLE INDEX 1: | CORRELATED SCALAR SUBQUERY 2 | SCAN json_each VIRTUAL TABLE INDEX 1:',
     });
+  });
+
+  it('counts one game of one kind through the kind index, reading each event it counts', async () => {
+    await eventSeries(db, {
+      range: { from: at(1), to: at(30) },
+      audience: 'all',
+      kind: 'list.created',
+      bucket: 'day',
+      game: 'fantasy',
+    });
+
+    expect(planFor(/json_extract\(props, '\$\.game'\) = \?/)).toContain(
+      'SEARCH activity_events USING INDEX activity_events_kind_occurred_at_is_anonymous (kind=? AND occurred_at>? AND occurred_at<?)',
+    );
+  });
+
+  it('counts conversions through the kind index and the time index', async () => {
+    await conversions(db, { from: at(1), to: at(30) });
+
+    expect(planFor(/"kind" in \(/)).toContain(
+      'SEARCH activity_events USING COVERING INDEX activity_events_kind_occurred_at_is_anonymous (kind=? AND occurred_at>? AND occurred_at<?)',
+    );
+    expect(planFor(/count\(distinct "user_id"\) as "players"/)).toContain(
+      'SEARCH activity_events USING COVERING INDEX activity_events_occurred_at_is_anonymous_user_id (occurred_at>? AND occurred_at<?)',
+    );
+  });
+
+  it('ranks armies, data versions and share opens by reading each table once, which a dashboard accepts', async () => {
+    const filter = { audience: 'all', game: null } as const;
+    await mostBuiltArmies(db, { ...filter, limit: 10 });
+    await listsByDataVersion(db, filter);
+    await shareOpens(db, { ...filter, range: { from: at(1), to: at(30) } });
+
+    expect(plansFor(/from "armies"/)).toEqual([
+      expect.stringMatching(/^SCAN armies/),
+      expect.stringMatching(/^SCAN armies/),
+    ]);
+    expect(planFor(/from "shares"/)).toMatch(/^SCAN shares/);
   });
 });
