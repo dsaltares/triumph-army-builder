@@ -15,6 +15,7 @@ import * as activityEvents from './migrations/011-activity-events.ts';
 import * as listGame from './migrations/012-list-game.ts';
 import * as entryKindAndGames from './migrations/013-entry-kind-and-games.ts';
 import * as campEntries from './migrations/014-camp-entries.ts';
+import * as listEventGame from './migrations/015-list-event-game.ts';
 import type { Database } from './schema.ts';
 
 const migrations: Record<string, Migration> = {
@@ -32,6 +33,7 @@ const migrations: Record<string, Migration> = {
   '012-list-game': listGame,
   '013-entry-kind-and-games': entryKindAndGames,
   '014-camp-entries': campEntries,
+  '015-list-event-game': listEventGame,
 };
 
 const createMigrator = (db: Kysely<Database> = getDatabase()) =>

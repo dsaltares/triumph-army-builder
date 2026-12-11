@@ -585,7 +585,7 @@ describe('the events a list records', () => {
         user_id: owner,
         is_anonymous: 0,
         subject_id: army.id,
-        props: '{}',
+        props: '{"game":"triumph"}',
         ip: carthage.ip,
         country: 'TN',
         region: 'Tunis',
@@ -724,6 +724,41 @@ describe('the events a list records', () => {
     ).toEqual([
       { subject_id: first.id, ip: carthage.ip },
       { subject_id: second.id, ip: carthage.ip },
+    ]);
+  });
+
+  it('names the game of the list on every event', async () => {
+    const { id } = await signedIn().army.create({
+      name: 'Goblin raid',
+      game: 'fantasy',
+      selection: fantasySelection(),
+    });
+
+    await signedIn().army.update({
+      id,
+      game: 'fantasy',
+      selection: fantasySelection({
+        units: [fantasyUnit('wargs', 'JCV', { stands: 4 })],
+      }),
+    });
+    ticks += 10;
+    await signedIn().army.update({ id, name: 'Warg raid' });
+    const copy = await signedIn().army.duplicate({ id });
+    await signedIn().army.delete({ id });
+    await signedIn().army.undoClaim({ ids: [copy.id] });
+
+    expect(
+      (await recordedEvents(db)).map(({ kind, props }) => [
+        kind,
+        JSON.parse(props),
+      ]),
+    ).toEqual([
+      ['list.created', { game: 'fantasy' }],
+      ['list.edited', { game: 'fantasy' }],
+      ['list.renamed', { game: 'fantasy' }],
+      ['list.duplicated', { game: 'fantasy' }],
+      ['list.deleted', { game: 'fantasy' }],
+      ['list.deleted', { game: 'fantasy' }],
     ]);
   });
 

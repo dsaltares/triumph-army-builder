@@ -1,3 +1,5 @@
+import { type SavableGame, savableGames } from '../game.ts';
+
 export const statsRanges = ['7d', '30d', '90d', '12m'] as const;
 
 export type StatsRange = (typeof statsRanges)[number];
@@ -9,6 +11,13 @@ export type StatsBucket = (typeof statsBuckets)[number];
 export const statsAudiences = ['all', 'account', 'anonymous'] as const;
 
 export type StatsAudience = (typeof statsAudiences)[number];
+
+export const statsGames = ['all', ...savableGames] as const;
+
+export type StatsGame = (typeof statsGames)[number];
+
+export const gameOf = (game: StatsGame): SavableGame | null =>
+  game === 'all' ? null : game;
 
 export type StatsWindow = { from: string; to: string; buckets: string[] };
 
@@ -97,4 +106,12 @@ export const splitSeries = (
     }
   }
   return [...points.values()];
+};
+
+export const previousWindow = ({ from, to }: { from: string; to: string }) => {
+  const start = Date.parse(from);
+  return {
+    from: new Date(start - (Date.parse(to) - start)).toISOString(),
+    to: from,
+  };
 };

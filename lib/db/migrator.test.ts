@@ -287,6 +287,7 @@ describe('migrations', () => {
       '012-list-game',
       '013-entry-kind-and-games',
       '014-camp-entries',
+      '015-list-event-game',
     ]);
     expect(await migrateToLatest(db)).toEqual([]);
   });
@@ -294,6 +295,7 @@ describe('migrations', () => {
   it('rolls back one migration at a time', async () => {
     await migrateToLatest(db);
 
+    expect(await migrateDown(db)).toEqual(['015-list-event-game']);
     expect(await migrateDown(db)).toEqual(['014-camp-entries']);
     expect(await columnNames('collection_entries')).not.toContain('armies');
     expect(await migrateDown(db)).toEqual(['013-entry-kind-and-games']);
@@ -334,6 +336,7 @@ describe('migrations', () => {
     await migrateDown(db);
     await migrateDown(db);
     await migrateDown(db);
+    await migrateDown(db);
 
     expect(await migrateToLatest(db)).toEqual([
       '001-initial-schema',
@@ -350,6 +353,7 @@ describe('migrations', () => {
       '012-list-game',
       '013-entry-kind-and-games',
       '014-camp-entries',
+      '015-list-event-game',
     ]);
     expect(await tableNames()).toHaveLength(13);
   });
@@ -399,6 +403,7 @@ describe('migrations', () => {
         '012-list-game',
         '013-entry-kind-and-games',
         '014-camp-entries',
+        '015-list-event-game',
       ]);
 
       expect(await troopTypeColumns()).toEqual([{ troop_type: 'HFT' }]);
@@ -643,6 +648,7 @@ describe('migrations', () => {
       expect(await migrateToLatest(db)).toEqual([
         '013-entry-kind-and-games',
         '014-camp-entries',
+        '015-list-event-game',
       ]);
 
       expect(
@@ -802,7 +808,10 @@ describe('migrations', () => {
     it('names no armies on any entry from before it', async () => {
       await seedFromBeforeCampEntries();
 
-      expect(await migrateToLatest(db)).toEqual(['014-camp-entries']);
+      expect(await migrateToLatest(db)).toEqual([
+        '014-camp-entries',
+        '015-list-event-game',
+      ]);
 
       expect(
         await db.selectFrom('collection_entries').select('armies').execute(),
@@ -841,6 +850,7 @@ describe('migrations', () => {
       await seedFromBeforeCampEntries();
       await migrateToLatest(db);
       await insertCamp();
+      await migrateDownThrough('015-list-event-game');
 
       await expect(migrateDown(db)).rejects.toThrow(
         'restore the backup taken before the deploy',
@@ -851,6 +861,7 @@ describe('migrations', () => {
     it('drops the armies and refuses a camp on the way down', async () => {
       await seedFromBeforeCampEntries();
       await migrateToLatest(db);
+      await migrateDownThrough('015-list-event-game');
 
       await migrateDown(db);
 
@@ -861,6 +872,67 @@ describe('migrations', () => {
           db,
         ),
       ).rejects.toThrow('collection entry is stands or a hero');
+    });
+  });
+
+  describe('naming the game of every list event', () => {
+    const seedFromBeforeListEventGame = async () => {
+      await migrateToLatest(db);
+      await migrateDownThrough('015-list-event-game');
+      await sql`insert into users (id, name, email) values ('user-1', 'Hannibal', 'hannibal@carthage.example')`.execute(
+        db,
+      );
+      await sql`insert into armies (id, user_id, name, game, army_list_id, selection, data_version) values ('army-1', 'user-1', 'Cannae', 'triumph', '66c', '{}', '2026-09-17.a1b2c3d4'), ('army-2', 'user-1', 'Dragons', 'fantasy', null, '{}', '2026-09-17.a1b2c3d4')`.execute(
+        db,
+      );
+      await sql`insert into shares (id, user_id, name, game, army_list_id, selection, data_version, last_seen_at) values ('share-1', 'user-1', 'Dragons', 'fantasy', null, '{}', '2026-09-17.a1b2c3d4', '2026-09-20T00:00:00.000Z')`.execute(
+        db,
+      );
+      for (const [kind, subject] of [
+        ['list.created', 'army-1'],
+        ['list.edited', 'army-2'],
+        ['list.deleted', 'army-gone'],
+        ['share.minted', 'share-1'],
+        ['account.signed_up', 'army-1'],
+      ]) {
+        await sql`insert into activity_events (occurred_at, kind, user_id, is_anonymous, subject_id) values ('2026-09-20T00:00:00.000Z', ${kind}, 'user-1', 0, ${subject})`.execute(
+          db,
+        );
+      }
+    };
+
+    const propsByKind = async () =>
+      Object.fromEntries(
+        (
+          await db
+            .selectFrom('activity_events')
+            .select(['kind', 'props'])
+            .orderBy('id')
+            .execute()
+        ).map(({ kind, props }) => [kind, JSON.parse(props)]),
+      );
+
+    it('takes the game from the list or share the event is about, where it is still there', async () => {
+      await seedFromBeforeListEventGame();
+
+      expect(await migrateToLatest(db)).toEqual(['015-list-event-game']);
+
+      expect(await propsByKind()).toEqual({
+        'list.created': { game: 'triumph' },
+        'list.edited': { game: 'fantasy' },
+        'list.deleted': {},
+        'share.minted': { game: 'fantasy' },
+        'account.signed_up': {},
+      });
+    });
+
+    it('drops the game again on the way down', async () => {
+      await seedFromBeforeListEventGame();
+      await migrateToLatest(db);
+
+      await migrateDown(db);
+
+      expect(Object.values(await propsByKind())).toEqual([{}, {}, {}, {}, {}]);
     });
   });
 

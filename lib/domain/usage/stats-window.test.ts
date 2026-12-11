@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { splitSeries, statsWindow } from './stats-window.ts';
+import {
+  gameOf,
+  previousWindow,
+  splitSeries,
+  statsWindow,
+} from './stats-window.ts';
 
 const now = '2026-09-29T10:00:00.000Z';
 
@@ -79,5 +84,26 @@ describe('splitSeries', () => {
         [{ bucket: '2026-09-14', isAnonymous: false, events: 3 }],
       ),
     ).toEqual([{ bucket: '2026-09-21', account: 0, anonymous: 0 }]);
+  });
+});
+
+describe('previousWindow', () => {
+  it('takes the same length again, ending where the window starts', () => {
+    expect(
+      previousWindow({
+        from: '2026-09-23T00:00:00.000Z',
+        to: '2026-09-30T00:00:00.000Z',
+      }),
+    ).toEqual({
+      from: '2026-09-16T00:00:00.000Z',
+      to: '2026-09-23T00:00:00.000Z',
+    });
+  });
+});
+
+describe('gameOf', () => {
+  it('names no game for all of them, and the game otherwise', () => {
+    expect(gameOf('all')).toBeNull();
+    expect(gameOf('fantasy')).toBe('fantasy');
   });
 });

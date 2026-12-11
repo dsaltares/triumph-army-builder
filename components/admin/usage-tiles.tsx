@@ -1,21 +1,32 @@
 'use client';
 
 import { useLocale, useTranslations } from 'next-intl';
-import { useId } from 'react';
+import { type ReactNode, useId } from 'react';
 import { Section } from '@/components/layout/section';
-import type { AudienceSplit, UsageTotals } from '@/lib/db/usage-totals';
-import { formatCount } from '@/lib/format';
+import type { GameCounts, Tally, UsageTotals } from '@/lib/db/usage-totals';
+import { savableGames } from '@/lib/domain/game';
+import { formatBytes, formatCount } from '@/lib/format';
 
-const tileKeys = {
+const tallyKeys = {
   users: 'tileUsers',
   lists: 'tileLists',
   shares: 'tileShares',
   collectionEntries: 'tileCollectionEntries',
-} as const satisfies Record<keyof UsageTotals, string>;
+} as const satisfies Record<Exclude<keyof UsageTotals, 'photos'>, string>;
 
-function Tile({ label, split }: { label: string; split: AudienceSplit }) {
-  const t = useTranslations('admin');
-  const locale = useLocale();
+type TallyKey = keyof typeof tallyKeys;
+
+const tallies = Object.keys(tallyKeys) as TallyKey[];
+
+function Tile({
+  label,
+  value,
+  children,
+}: {
+  label: string;
+  value: string;
+  children: ReactNode;
+}) {
   const labelId = useId();
   return (
     <section
@@ -26,26 +37,92 @@ function Tile({ label, split }: { label: string; split: AudienceSplit }) {
         {label}
       </p>
       <p className="font-heading text-2xl font-semibold tabular-nums">
-        {formatCount(split.account + split.anonymous, locale)}
+        {value}
       </p>
-      <p className="text-xs text-pretty text-muted-foreground">
-        {t('tileSplit', {
-          account: formatCount(split.account, locale),
-          anonymous: formatCount(split.anonymous, locale),
-        })}
-      </p>
+      {children}
     </section>
   );
 }
 
-export function UsageTiles({ totals }: { totals: UsageTotals }) {
+function TileLine({ children }: { children: ReactNode }) {
+  return (
+    <p className="text-xs text-pretty text-muted-foreground">{children}</p>
+  );
+}
+
+function TallyTile({
+  label,
+  tally,
+  games,
+}: {
+  label: string;
+  tally: Tally;
+  games: GameCounts | null;
+}) {
   const t = useTranslations('admin');
+  const tGames = useTranslations('games');
+  const locale = useLocale();
+  return (
+    <Tile
+      label={label}
+      value={formatCount(tally.account + tally.anonymous, locale)}
+    >
+      {games && (
+        <TileLine>
+          {savableGames
+            .map((game) =>
+              t('tileGame', {
+                game: tGames(game),
+                count: formatCount(games[game], locale),
+              }),
+            )
+            .join(' · ')}
+        </TileLine>
+      )}
+      <TileLine>
+        {t('tileGrowth', {
+          added: formatCount(tally.added, locale),
+          addedBefore: formatCount(tally.addedBefore, locale),
+        })}
+      </TileLine>
+    </Tile>
+  );
+}
+
+export function UsageTiles({
+  totals,
+  everyGame,
+}: {
+  totals: UsageTotals;
+  everyGame: boolean;
+}) {
+  const t = useTranslations('admin');
+  const locale = useLocale();
+  const gamesOf = (key: TallyKey) => {
+    const tally = totals[key];
+    return everyGame && 'games' in tally ? tally.games : null;
+  };
   return (
     <Section title={t('totalsTitle')} description={t('totalsDescription')}>
-      <div className="grid grid-cols-1 gap-3 min-[22rem]:grid-cols-2 lg:grid-cols-4">
-        {(Object.keys(tileKeys) as (keyof UsageTotals)[]).map((key) => (
-          <Tile key={key} label={t(tileKeys[key])} split={totals[key]} />
+      <div className="grid grid-cols-1 gap-3 min-[22rem]:grid-cols-2 lg:grid-cols-3">
+        {tallies.map((key) => (
+          <TallyTile
+            key={key}
+            label={t(tallyKeys[key])}
+            tally={totals[key]}
+            games={gamesOf(key)}
+          />
         ))}
+        <Tile
+          label={t('tilePhotos')}
+          value={formatCount(totals.photos.photos, locale)}
+        >
+          <TileLine>
+            {t('tilePhotoBytes', {
+              size: formatBytes(totals.photos.bytes, locale),
+            })}
+          </TileLine>
+        </Tile>
       </div>
     </Section>
   );

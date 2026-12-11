@@ -1,6 +1,7 @@
 import { type Kysely, type NotNull, sql } from 'kysely';
 import { z } from 'zod';
 import { socialProviderIds } from '../auth/providers.ts';
+import { type SavableGame, savableGameSchema } from '../domain/game.ts';
 import type { IpLocation } from '../geo/lookup.ts';
 import type { Database } from './schema.ts';
 
@@ -11,12 +12,6 @@ const kindsWithoutProps = [
   'account.email_verified',
   'account.claimed',
   'account.password_reset',
-  'list.created',
-  'list.edited',
-  'list.renamed',
-  'list.duplicated',
-  'list.deleted',
-  'share.minted',
   'collection.entry_added',
   'collection.entry_edited',
   'collection.entry_removed',
@@ -25,8 +20,20 @@ const kindsWithoutProps = [
   'preferences.changed',
 ] as const;
 
+export const listEventKinds = [
+  'list.created',
+  'list.edited',
+  'list.renamed',
+  'list.duplicated',
+  'list.deleted',
+  'share.minted',
+] as const;
+
+export type ListEventKind = (typeof listEventKinds)[number];
+
 export const activityEventKinds = [
   'account.signed_in',
+  ...listEventKinds,
   'page.viewed',
   'filter.used',
   ...kindsWithoutProps,
@@ -51,6 +58,10 @@ export const activityEventSchema = z.discriminatedUnion('kind', [
       key: z.string().min(1),
       value: z.string().min(1),
     }),
+  }),
+  z.object({
+    kind: z.enum(listEventKinds),
+    props: z.strictObject({ game: savableGameSchema }),
   }),
   z.object({
     kind: z.enum(kindsWithoutProps),
@@ -164,13 +175,21 @@ const eventsIn = (db: Kysely<Database>, { range, audience }: EventWindow) =>
       query.where('is_anonymous', '=', audience === 'anonymous' ? 1 : 0),
     );
 
+const eventGame = sql<string>`json_extract(props, '$.game')`;
+
 export const eventSeries = async (
   db: Kysely<Database>,
-  { kind, bucket, ...window }: SeriesWindow & { kind: ActivityEventKind },
+  {
+    kind,
+    bucket,
+    game = null,
+    ...window
+  }: SeriesWindow & { kind: ActivityEventKind; game?: SavableGame | null },
 ) =>
   (
     await eventsIn(db, window)
       .where('kind', '=', kind)
+      .$if(game !== null, (query) => query.where(eventGame, '=', game))
       .select(({ fn }) => [
         bucketStart(bucket).as('bucket'),
         'is_anonymous',
@@ -253,40 +272,36 @@ export const topCities = async (
 
 const signInMethod = sql<string>`json_extract(props, '$.method')`;
 
-export const signInSeries = async (
-  db: Kysely<Database>,
-  { bucket, ...window }: SeriesWindow,
-) =>
+export const signInCounts = async (db: Kysely<Database>, window: EventWindow) =>
   (
     await eventsIn(db, window)
       .where('kind', '=', 'account.signed_in')
       .select(({ fn }) => [
         signInMethod.as('method'),
-        bucketStart(bucket).as('bucket'),
-        'is_anonymous',
         fn.countAll<number>().as('events'),
       ])
-      .groupBy([signInMethod, bucketStart(bucket), 'is_anonymous'])
-      .orderBy('method')
-      .orderBy('bucket')
-      .orderBy('is_anonymous')
+      .groupBy(signInMethod)
       .execute()
-  ).map((row) => ({
-    method: row.method,
-    bucket: row.bucket,
-    isAnonymous: row.is_anonymous === 1,
-    events: Number(row.events),
-  }));
+  ).map((row) => ({ method: row.method, events: Number(row.events) }));
 
 const viewedRoute = sql<string>`json_extract(props, '$.route')`;
 
 export const topPages = async (
   db: Kysely<Database>,
-  { limit, ...window }: EventWindow & { limit: number },
+  {
+    limit,
+    excluding = [],
+    ...window
+  }: EventWindow & { limit: number; excluding?: readonly string[] },
 ) =>
   (
     await eventsIn(db, window)
       .where('kind', '=', 'page.viewed')
+      .$call((query) =>
+        excluding.length === 0
+          ? query
+          : query.where(viewedRoute, 'not in', excluding),
+      )
       .select(({ fn }) => [
         viewedRoute.as('route'),
         fn.countAll<number>().as('events'),
@@ -325,3 +340,42 @@ export const topFilters = async (
     value: row.value,
     events: Number(row.events),
   }));
+
+const conversionKinds = [
+  'account.signed_up',
+  'account.claimed',
+  'account.email_verified',
+] as const satisfies readonly ActivityEventKind[];
+
+export type Conversions = {
+  anonymousPlayers: number;
+  signedUp: number;
+  claimed: number;
+  verified: number;
+};
+
+export const conversions = async (
+  db: Kysely<Database>,
+  range: EventRange,
+): Promise<Conversions> => {
+  const window: EventWindow = { range, audience: 'all' };
+  const [counts, anonymous] = await Promise.all([
+    eventsIn(db, window)
+      .where('kind', 'in', conversionKinds)
+      .select(({ fn }) => ['kind', fn.countAll<number>().as('events')])
+      .groupBy('kind')
+      .execute(),
+    eventsIn(db, { range, audience: 'anonymous' })
+      .where('user_id', 'is not', null)
+      .select(({ fn }) => fn.count<number>('user_id').distinct().as('players'))
+      .executeTakeFirstOrThrow(),
+  ]);
+  const count = (kind: (typeof conversionKinds)[number]) =>
+    Number(counts.find((row) => row.kind === kind)?.events ?? 0);
+  return {
+    anonymousPlayers: Number(anonymous.players),
+    signedUp: count('account.signed_up'),
+    claimed: count('account.claimed'),
+    verified: count('account.email_verified'),
+  };
+};
