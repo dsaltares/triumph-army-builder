@@ -3,12 +3,14 @@ import {
   alternativeParts,
   formatAllowance,
   formatArmyListCount,
+  formatBytes,
   formatCount,
   formatCountry,
   formatDate,
   formatPoints,
   formatPointsWithUnit,
   formatRange,
+  formatShare,
   formatStandCount,
   formatTimeAgo,
   formatYear,
@@ -221,6 +223,25 @@ describe('formatCount', () => {
   it('groups thousands the way the language does', () => {
     expect(formatCount(12345, 'en')).toBe('12,345');
     expect(formatCount(12345, 'es')).toBe('12.345');
+  });
+});
+
+describe('formatBytes', () => {
+  it('names the size in the largest unit it fills', () => {
+    expect(formatBytes(512, 'en')).toBe('512 byte');
+    expect(formatBytes(0, 'en')).toBe('0 byte');
+    expect(formatBytes(3072, 'en')).toBe('3.1 kB');
+    expect(formatBytes(12_400_000, 'en')).toBe('12.4 MB');
+    expect(formatBytes(2_500_000_000_000, 'en')).toBe('2,500 GB');
+    expect(formatBytes(12_400_000, 'es')).toBe('12,4 MB');
+  });
+});
+
+describe('formatShare', () => {
+  it('says how much of the whole a part is, and nothing of nothing', () => {
+    expect(formatShare(1, 3, 'en')).toBe('33%');
+    expect(formatShare(1, 3, 'es')).toBe('33\u00a0%');
+    expect(formatShare(0, 0, 'en')).toBe('0%');
   });
 });
 

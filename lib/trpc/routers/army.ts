@@ -115,7 +115,12 @@ export const armyRouter = router({
         });
         await recordEvent(
           trx,
-          writeEvent(ctx, at, { kind: 'list.created' }, army.id),
+          writeEvent(
+            ctx,
+            at,
+            { kind: 'list.created', props: { game: army.game } },
+            army.id,
+          ),
         );
         return army;
       });
@@ -144,7 +149,12 @@ export const armyRouter = router({
         if (name !== undefined && name !== before.name) {
           await recordThrottledEvent(
             trx,
-            writeEvent(ctx, at, { kind: 'list.renamed' }, id),
+            writeEvent(
+              ctx,
+              at,
+              { kind: 'list.renamed', props: { game: updated.game } },
+              id,
+            ),
             listChangeThrottleMs,
           );
         }
@@ -159,7 +169,12 @@ export const armyRouter = router({
           ) {
             await recordThrottledEvent(
               trx,
-              writeEvent(ctx, at, { kind: 'list.edited' }, id),
+              writeEvent(
+                ctx,
+                at,
+                { kind: 'list.edited', props: { game: updated.game } },
+                id,
+              ),
               listChangeThrottleMs,
             );
           }
@@ -194,7 +209,12 @@ export const armyRouter = router({
         });
         await recordEvent(
           trx,
-          writeEvent(ctx, at, { kind: 'list.duplicated' }, duplicated.id),
+          writeEvent(
+            ctx,
+            at,
+            { kind: 'list.duplicated', props: { game: duplicated.game } },
+            duplicated.id,
+          ),
         );
         return duplicated;
       });
@@ -209,17 +229,22 @@ export const armyRouter = router({
     .mutation(async ({ ctx, input }) => {
       const at = ctx.now();
       const deleted = await ctx.db.transaction().execute(async (trx) => {
-        const removed = await deleteArmy(trx, {
+        const game = await deleteArmy(trx, {
           id: input.id,
           userId: ctx.caller.userId,
         });
-        if (removed) {
+        if (game) {
           await recordEvent(
             trx,
-            writeEvent(ctx, at, { kind: 'list.deleted' }, input.id),
+            writeEvent(
+              ctx,
+              at,
+              { kind: 'list.deleted', props: { game } },
+              input.id,
+            ),
           );
         }
-        return removed;
+        return game !== null;
       });
       if (!deleted) {
         throw notFound();
@@ -236,17 +261,17 @@ export const armyRouter = router({
     .mutation(async ({ ctx, input }) => {
       const at = ctx.now();
       const removed = await ctx.db.transaction().execute(async (trx) => {
-        const ids = await deleteArmies(trx, {
+        const deleted = await deleteArmies(trx, {
           ids: input.ids,
           userId: ctx.caller.userId,
         });
-        for (const id of ids) {
+        for (const { id, game } of deleted) {
           await recordEvent(
             trx,
-            writeEvent(ctx, at, { kind: 'list.deleted' }, id),
+            writeEvent(ctx, at, { kind: 'list.deleted', props: { game } }, id),
           );
         }
-        return ids;
+        return deleted;
       });
       return { removed: removed.length };
     }),

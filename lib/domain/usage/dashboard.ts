@@ -39,3 +39,34 @@ export const seriesTotal = (points: readonly SeriesPoint[]) =>
 
 export const isQuiet = (series: readonly (readonly SeriesPoint[])[]) =>
   series.every((points) => seriesTotal(points) === 0);
+
+export const listChangeKinds = [
+  'list.edited',
+  'list.duplicated',
+  'list.renamed',
+  'list.deleted',
+] as const;
+
+export type ListChangeKind = (typeof listChangeKinds)[number];
+
+export const collectionKinds = [
+  'collection.entry_added',
+  'collection.entry_edited',
+  'collection.entry_removed',
+  'collection.photo_uploaded',
+] as const;
+
+export type CollectionKind = (typeof collectionKinds)[number];
+
+export type KindSeries<Kind extends string> = {
+  kind: Kind;
+  points: readonly SeriesPoint[];
+};
+
+export const pointsByKind = <Kind extends string, Key extends string>(
+  series: readonly KindSeries<Kind>[],
+  keyOf: Record<Kind, Key>,
+) =>
+  pointsByMethod(
+    series.map(({ kind, points }) => ({ method: keyOf[kind], points })),
+  );

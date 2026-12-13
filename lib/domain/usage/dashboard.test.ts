@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   bucketFor,
   isQuiet,
+  pointsByKind,
   pointsByMethod,
   seriesTotal,
 } from './dashboard.ts';
@@ -69,5 +70,25 @@ describe('isQuiet', () => {
     expect(
       isQuiet([empty, [{ bucket: '2026-09-29', account: 0, anonymous: 1 }]]),
     ).toBe(false);
+  });
+});
+
+describe('pointsByKind', () => {
+  it('puts each kind on every point under the key it is given', () => {
+    expect(
+      pointsByKind(
+        [
+          {
+            kind: 'list.renamed',
+            points: [{ bucket: '2026-09-23', account: 1, anonymous: 2 }],
+          },
+          {
+            kind: 'list.deleted',
+            points: [{ bucket: '2026-09-23', account: 0, anonymous: 1 }],
+          },
+        ],
+        { 'list.renamed': 'renamed', 'list.deleted': 'deleted' },
+      ),
+    ).toEqual([{ bucket: '2026-09-23', renamed: 3, deleted: 1 }]);
   });
 });

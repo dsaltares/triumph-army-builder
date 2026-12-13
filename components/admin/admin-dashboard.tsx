@@ -4,7 +4,9 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useLocale, useTranslations } from 'next-intl';
 import { lazy, Suspense, useId } from 'react';
 import type { ChartPoint } from '@/components/admin/usage-chart';
+import { UsageConversions } from '@/components/admin/usage-conversions';
 import { UsageInterest } from '@/components/admin/usage-interest';
+import { UsageLists } from '@/components/admin/usage-lists';
 import { UsagePlaces } from '@/components/admin/usage-places';
 import { UsageTiles } from '@/components/admin/usage-tiles';
 import { useDashboardParams } from '@/components/admin/use-dashboard-params';
@@ -17,21 +19,21 @@ import type { ChartConfig } from '@/components/ui/chart';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useErrorMessage } from '@/components/use-error-message';
 import {
-  type SocialProviderId,
-  socialProviderNames,
-} from '@/lib/auth/providers';
-import {
   bucketFor,
+  type CollectionKind,
   isQuiet,
-  pointsByMethod,
+  type ListChangeKind,
+  pointsByKind,
   seriesTotal,
 } from '@/lib/domain/usage/dashboard';
 import {
   type SeriesPoint,
   type StatsAudience,
   type StatsBucket,
+  type StatsGame,
   type StatsRange,
   statsAudiences,
+  statsGames,
   statsRanges,
 } from '@/lib/domain/usage/stats-window';
 import { formatCount, formatDate } from '@/lib/format';
@@ -44,6 +46,8 @@ const UsageChart = lazy(async () => ({
 const widestRange: StatsRange = '12m';
 
 const widestAudience: StatsAudience = 'all';
+
+const everyGame: StatsGame = 'all';
 
 const rangeKeys = {
   '7d': 'range7d',
@@ -58,6 +62,12 @@ const audienceKeys = {
   anonymous: 'audienceAnonymous',
 } as const satisfies Record<StatsAudience, string>;
 
+const gameKeys = {
+  all: 'gameAll',
+  triumph: 'gameTriumph',
+  fantasy: 'gameFantasy',
+} as const satisfies Record<StatsGame, string>;
+
 const accountColor = { light: 'var(--chart-5)', dark: 'var(--chart-1)' };
 
 const anonymousColor = { light: 'var(--chart-3)', dark: 'var(--chart-3)' };
@@ -67,15 +77,29 @@ const neutralColor = {
   dark: 'var(--muted-foreground)',
 };
 
-type SignInMethod = 'password' | SocialProviderId;
+const extraColor = { light: 'var(--chart-1)', dark: 'var(--chart-5)' };
 
-const methodColors = {
-  password: accountColor,
-  google: anonymousColor,
-  discord: neutralColor,
-} satisfies Record<SignInMethod, typeof accountColor>;
+const listChangeKeys = {
+  'list.edited': 'edited',
+  'list.duplicated': 'duplicated',
+  'list.renamed': 'renamed',
+  'list.deleted': 'deleted',
+} as const satisfies Record<ListChangeKind, string>;
 
-const placeholderTiles = ['users', 'lists', 'shares', 'entries'] as const;
+const collectionKeys = {
+  'collection.entry_added': 'added',
+  'collection.entry_edited': 'edited',
+  'collection.entry_removed': 'removed',
+  'collection.photo_uploaded': 'photos',
+} as const satisfies Record<CollectionKind, string>;
+
+const placeholderTiles = [
+  'users',
+  'lists',
+  'shares',
+  'entries',
+  'photos',
+] as const;
 
 const dayBeforeMs = 24 * 60 * 60 * 1000;
 
@@ -87,7 +111,7 @@ function Loading() {
   return (
     <div aria-busy="true" aria-live="polite">
       <span className="sr-only">{t('loading')}</span>
-      <div className="grid grid-cols-1 gap-3 min-[22rem]:grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-1 gap-3 min-[22rem]:grid-cols-2 lg:grid-cols-3">
         {placeholderTiles.map((tile) => (
           <Skeleton key={tile} className="h-24" />
         ))}
@@ -143,13 +167,17 @@ function ChartCard({
 function Controls({
   range,
   audience,
+  game,
   onRange,
   onAudience,
+  onGame,
 }: {
   range: StatsRange;
   audience: StatsAudience;
+  game: StatsGame;
   onRange: (range: StatsRange) => void;
   onAudience: (audience: StatsAudience) => void;
+  onGame: (game: StatsGame) => void;
 }) {
   const t = useTranslations('admin');
   return (
@@ -168,6 +196,13 @@ function Controls({
         onToggle={onAudience}
         labelFor={(option) => t(audienceKeys[option])}
       />
+      <ChipGroup
+        label={t('gameLabel')}
+        options={statsGames}
+        selected={[game]}
+        onToggle={onGame}
+        labelFor={(option) => t(gameKeys[option])}
+      />
     </div>
   );
 }
@@ -177,20 +212,25 @@ export function AdminDashboard() {
   const locale = useLocale();
   const errorMessage = useErrorMessage();
   const trpc = useTRPC();
-  const [{ range, audience }, setParams] = useDashboardParams();
+  const [{ range, audience, game }, setParams] = useDashboardParams();
   const bucket = bucketFor(range);
   const stats = useQuery({
-    ...trpc.admin.stats.queryOptions({ range, bucket, audience }),
+    ...trpc.admin.stats.queryOptions({ range, bucket, audience, game }),
     placeholderData: keepPreviousData,
   });
 
-  const narrowed = range !== widestRange || audience !== widestAudience;
+  const narrowed =
+    range !== widestRange || audience !== widestAudience || game !== everyGame;
   const widen = narrowed ? (
     <Button
       variant="outline"
       size="touch"
       onClick={() =>
-        void setParams({ range: widestRange, audience: widestAudience })
+        void setParams({
+          range: widestRange,
+          audience: widestAudience,
+          game: everyGame,
+        })
       }
     >
       {t('widen')}
@@ -201,8 +241,10 @@ export function AdminDashboard() {
     <Controls
       range={range}
       audience={audience}
+      game={game}
       onRange={(next) => void setParams({ range: next })}
       onAudience={(next) => void setParams({ audience: next })}
+      onGame={(next) => void setParams({ game: next })}
     />
   );
 
@@ -226,43 +268,82 @@ export function AdminDashboard() {
     );
   }
 
-  const { series, totals, countries, cities, pages, filters } = stats.data;
+  const {
+    series,
+    totals,
+    conversions,
+    signIns,
+    lists,
+    countries,
+    cities,
+    pages,
+    filters,
+  } = stats.data;
   const splitConfig = {
     account: { label: t('seriesAccount'), theme: accountColor },
     anonymous: { label: t('seriesAnonymous'), theme: anonymousColor },
   } satisfies ChartConfig;
-  const methodConfig = {
-    password: { label: t('methodPassword'), theme: methodColors.password },
-    google: { label: socialProviderNames.google, theme: methodColors.google },
-    discord: {
-      label: socialProviderNames.discord,
-      theme: methodColors.discord,
+  const listChangeConfig = {
+    edited: { label: t('kindEdited'), theme: extraColor },
+    duplicated: { label: t('kindDuplicated'), theme: accountColor },
+    renamed: { label: t('kindRenamed'), theme: anonymousColor },
+    deleted: { label: t('kindDeleted'), theme: neutralColor },
+  } satisfies ChartConfig;
+  const collectionConfig = {
+    added: { label: t('kindAdded'), theme: accountColor },
+    edited: { label: t('kindEntriesEdited'), theme: anonymousColor },
+    removed: { label: t('kindRemoved'), theme: neutralColor },
+    photos: { label: t('kindPhotos'), theme: extraColor },
+  } satisfies ChartConfig;
+  const kindCharts = [
+    {
+      title: t('chartListChanges'),
+      series: series.listChanges,
+      points: pointsByKind(series.listChanges, listChangeKeys),
+      config: listChangeConfig,
     },
-  } satisfies ChartConfig & Record<SignInMethod, unknown>;
+    {
+      title: t('chartCollection'),
+      series: series.collection,
+      points: pointsByKind(series.collection, collectionKeys),
+      config: collectionConfig,
+    },
+  ];
   const splitCharts: { title: string; points: SeriesPoint[] }[] = [
     { title: t('chartSignUps'), points: series.signUps },
     { title: t('chartActiveUsers'), points: series.activeUsers },
     { title: t('chartListsCreated'), points: series.listsCreated },
-    { title: t('chartListsEdited'), points: series.listsEdited },
     { title: t('chartSharesMinted'), points: series.sharesMinted },
   ];
-  const signIns = series.signIns.map(({ points }) => points);
   const quiet =
     pages.length === 0 &&
     filters.length === 0 &&
-    isQuiet([...splitCharts.map(({ points }) => points), ...signIns]);
+    signIns.every(({ events }) => events === 0) &&
+    isQuiet([
+      ...splitCharts.map(({ points }) => points),
+      ...kindCharts.flatMap((chart) =>
+        chart.series.map(({ points }) => points),
+      ),
+    ]);
 
   return (
     <div className="flex flex-col gap-section">
       {controls}
-      <UsageTiles totals={totals} />
+      <UsageTiles totals={totals} everyGame={stats.data.game === everyGame} />
       <Section
         title={t('activityTitle')}
-        description={t('activityDescription', {
-          from: formatDate(stats.data.range.from, locale),
-          to: formatDate(lastDayOf(stats.data.range.to), locale),
-          bucket: stats.data.bucket,
-        })}
+        description={[
+          t('activityDescription', {
+            from: formatDate(stats.data.range.from, locale),
+            to: formatDate(lastDayOf(stats.data.range.to), locale),
+            bucket: stats.data.bucket,
+          }),
+          stats.data.game === everyGame
+            ? null
+            : t('activityGameNote', { game: t(gameKeys[stats.data.game]) }),
+        ]
+          .filter(Boolean)
+          .join(' ')}
       >
         {quiet ? (
           <EmptyState title={t('quietTitle')} actions={widen}>
@@ -280,19 +361,26 @@ export function AdminDashboard() {
                 bucket={stats.data.bucket}
               />
             ))}
-            <ChartCard
-              title={t('chartSignIns')}
-              total={signIns.reduce(
-                (sum, points) => sum + seriesTotal(points),
-                0,
-              )}
-              points={pointsByMethod(series.signIns)}
-              config={methodConfig}
-              bucket={stats.data.bucket}
-            />
+            {kindCharts.map((chart) => (
+              <ChartCard
+                key={chart.title}
+                title={chart.title}
+                total={chart.series.reduce(
+                  (sum, { points }) => sum + seriesTotal(points),
+                  0,
+                )}
+                points={chart.points}
+                config={chart.config}
+                bucket={stats.data.bucket}
+              />
+            ))}
           </div>
         )}
       </Section>
+      {!quiet && (
+        <UsageConversions conversions={conversions} signIns={signIns} />
+      )}
+      <UsageLists lists={lists} widen={widen} />
       {!quiet && (
         <>
           <UsagePlaces countries={countries} cities={cities} widen={widen} />

@@ -4,6 +4,7 @@ import type {
   SavedSelection,
   SelectionInput,
 } from '../domain/army/selection-schema.ts';
+import { savableGameSchema } from '../domain/game.ts';
 import { listColumns, selectionColumns, storedList } from './list-columns.ts';
 import type { Army, Database } from './schema.ts';
 
@@ -117,12 +118,13 @@ export const deleteArmy = async (
   db: Kysely<Database>,
   { id, userId }: ArmyOwner,
 ) => {
-  const { numDeletedRows } = await db
+  const row = await db
     .deleteFrom('armies')
     .where('id', '=', id)
     .where('user_id', '=', userId)
+    .returning('game')
     .executeTakeFirst();
-  return numDeletedRows > 0n;
+  return row ? savableGameSchema.parse(row.game) : null;
 };
 
 export const deleteArmies = async (
@@ -137,9 +139,9 @@ export const deleteArmies = async (
       .deleteFrom('armies')
       .where('user_id', '=', userId)
       .where('id', 'in', ids)
-      .returning('id')
+      .returning(['id', 'game'])
       .execute()
-  ).map(({ id }) => id);
+  ).map(({ id, game }) => ({ id, game: savableGameSchema.parse(game) }));
 };
 
 export const reassignArmies = async (

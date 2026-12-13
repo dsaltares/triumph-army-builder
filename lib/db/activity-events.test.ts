@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import {
   type ActivityEvent,
   activeUserSeries,
+  conversions,
   type EventActor,
   type EventOrigin,
   eventSeries,
@@ -60,7 +61,10 @@ const record = (
   } = {},
 ) => recordEvent(db, { event, actor, origin, subjectId, now: () => at(day) });
 
-const created: ActivityEvent = { kind: 'list.created' };
+const created: ActivityEvent = {
+  kind: 'list.created',
+  props: { game: 'triumph' },
+};
 
 const recorded = () =>
   db.selectFrom('activity_events').selectAll().orderBy('id').execute();
@@ -79,7 +83,7 @@ describe('recordEvent', () => {
         user_id: 'user-hannibal',
         is_anonymous: 0,
         subject_id: 'army-1',
-        props: '{}',
+        props: '{"game":"triumph"}',
         ip: '203.0.113.7',
         country: 'TN',
         region: 'Tunis',
@@ -151,6 +155,15 @@ describe('recordEvent', () => {
     ).rejects.toThrow();
     await expect(
       record({
+        kind: 'list.created',
+        props: { game: 'chess' },
+      } as unknown as ActivityEvent),
+    ).rejects.toThrow();
+    await expect(
+      record({ kind: 'share.minted' } as unknown as ActivityEvent),
+    ).rejects.toThrow();
+    await expect(
+      record({
         kind: 'account.signed_in',
         props: { method: 'carrier-pigeon' },
       } as unknown as ActivityEvent),
@@ -209,7 +222,7 @@ describe('recordThrottledEvent', () => {
     recordThrottledEvent(
       db,
       {
-        event: { kind: 'list.edited' },
+        event: { kind: 'list.edited', props: { game: 'triumph' } },
         actor,
         subjectId,
         origin: carthage,
@@ -248,7 +261,7 @@ describe('recordThrottledEvent', () => {
   });
 
   it('does not count another kind against the window', async () => {
-    await record({ kind: 'list.created' }, { subjectId: 'army-1', day: 20 });
+    await record(created, { subjectId: 'army-1', day: 20 });
     await edit({ minute: 1 });
 
     expect((await recorded()).map(({ kind }) => kind)).toEqual([
@@ -274,7 +287,10 @@ describe('eventSeries', () => {
     await record(created, { day: 20, actor: scipio });
     await record(created, { day: 20, actor: browser });
     await record(created, { day: 21 });
-    await record({ kind: 'list.deleted' }, { day: 21 });
+    await record(
+      { kind: 'list.deleted', props: { game: 'triumph' } },
+      { day: 21 },
+    );
     await record(created, { day: 30 });
   });
 
@@ -332,10 +348,64 @@ describe('eventSeries', () => {
   });
 });
 
+describe('eventSeries for one game', () => {
+  it('counts only the lists of the game asked for', async () => {
+    await record(created, { day: 20 });
+    await record(
+      { kind: 'list.created', props: { game: 'fantasy' } },
+      { day: 20 },
+    );
+    await record(
+      { kind: 'list.created', props: { game: 'fantasy' } },
+      { day: 21, actor: browser },
+    );
+
+    expect(
+      await eventSeries(db, {
+        kind: 'list.created',
+        range: september,
+        bucket: 'day',
+        audience: 'all',
+        game: 'fantasy',
+      }),
+    ).toEqual([
+      { bucket: '2026-09-20', isAnonymous: false, events: 1 },
+      { bucket: '2026-09-21', isAnonymous: true, events: 1 },
+    ]);
+  });
+});
+
+describe('conversions', () => {
+  it('counts anonymous players, sign-ups, claims and verifications in range', async () => {
+    await record(created, { day: 20, actor: browser });
+    await record(created, { day: 21, actor: browser });
+    await record(created, { day: 21, actor: { ...browser, userId: 'user-2' } });
+    await record(
+      { kind: 'page.viewed', props: { route: '/' } },
+      { day: 21, actor: null },
+    );
+    await record({ kind: 'account.signed_up' }, { day: 22 });
+    await record({ kind: 'account.signed_up' }, { day: 22, actor: scipio });
+    await record({ kind: 'account.claimed' }, { day: 22 });
+    await record({ kind: 'account.email_verified' }, { day: 23 });
+    await record({ kind: 'account.signed_up' }, { day: 30 });
+
+    expect(await conversions(db, september)).toEqual({
+      anonymousPlayers: 2,
+      signedUp: 2,
+      claimed: 1,
+      verified: 1,
+    });
+  });
+});
+
 describe('activeUserSeries', () => {
   it('counts each player once a bucket, and never a visitor with no session', async () => {
     await record(created, { day: 20 });
-    await record({ kind: 'list.edited' }, { day: 20 });
+    await record(
+      { kind: 'list.edited', props: { game: 'triumph' } },
+      { day: 20 },
+    );
     await record(created, { day: 20, actor: scipio });
     await record(created, { day: 20, actor: browser });
     await record(
