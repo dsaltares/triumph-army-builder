@@ -8,6 +8,7 @@ import {
 import { gameSchema } from '../game.ts';
 
 export const trackedRoutes = [
+  '/',
   '/account',
   '/admin',
   '/armies',

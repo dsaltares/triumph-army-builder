@@ -11,11 +11,13 @@ import { afterAuthPath, nextParam } from '@/lib/auth/redirect';
 import { isSignedIn } from '@/lib/auth/session';
 import { configuredSocialProviders } from '@/lib/auth/social';
 import { onlyParam, type SearchParamsProps } from '@/lib/navigation';
+import { unlisted } from '@/lib/seo';
 
 export const dynamic = 'force-dynamic';
 
 export const generateMetadata = async (): Promise<Metadata> => ({
   title: (await getTranslations('pages'))('signUp'),
+  ...unlisted,
 });
 
 export default async function SignUpPage({ searchParams }: SearchParamsProps) {

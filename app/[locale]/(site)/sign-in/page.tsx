@@ -14,11 +14,13 @@ import { isSignedIn } from '@/lib/auth/session';
 import { configuredSocialProviders } from '@/lib/auth/social';
 import type { SearchParamsProps } from '@/lib/navigation';
 import { onlyParam } from '@/lib/navigation';
+import { unlisted } from '@/lib/seo';
 
 export const dynamic = 'force-dynamic';
 
 export const generateMetadata = async (): Promise<Metadata> => ({
   title: (await getTranslations('pages'))('signIn'),
+  ...unlisted,
 });
 
 export default async function SignInPage({ searchParams }: SearchParamsProps) {

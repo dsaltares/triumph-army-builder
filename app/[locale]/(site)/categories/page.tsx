@@ -8,9 +8,12 @@ import {
   armyCountsByCategory,
   yearSpansByCategory,
 } from '@/lib/domain/army-index';
+import { routes } from '@/lib/navigation';
+import { canonical } from '@/lib/seo';
 
 export const generateMetadata = async (): Promise<Metadata> => ({
   title: (await getTranslations('pages'))('categories'),
+  ...canonical(routes.categories),
 });
 
 export default async function CategoriesPage() {

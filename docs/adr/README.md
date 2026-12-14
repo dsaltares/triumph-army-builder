@@ -33,7 +33,7 @@ reconstruct from the code. Everything else belongs in `docs/DOMAIN.md` (how the 
 | [0023](0023-a-new-list-is-born-named.md) | A new list is born named, and the header title renames it | Accepted | 2026-09-20 |
 | [0024](0024-install-by-instruction-not-beforeinstallprompt.md) | Make the app installable with a manifest, and prompt by instruction | Accepted | 2026-09-20 |
 | [0025](0025-a-share-link-lives-as-long-as-people-open-it.md) | A share link lives as long as people open it | Accepted | 2026-09-20 |
-| [0026](0026-the-front-door-is-my-armies.md) | The front door is My Armies, and its empty state is the pitch | Accepted | 2026-09-21 |
+| [0026](0026-the-front-door-is-my-armies.md) | The front door is My Armies, and its empty state is the pitch | Superseded by [0045](0045-the-root-is-a-page-for-anyone-without-a-session.md) | 2026-09-21 |
 | [0027](0027-a-locale-is-a-user-setting-not-a-url.md) | A locale is a user setting, not a URL | Accepted | 2026-09-21 |
 | [0028](0028-creating-a-list-is-the-explicit-act.md) | Creating a list is the explicit act, and keeping it is automatic | Accepted | 2026-09-21 |
 | [0029](0029-ship-movement-before-permission.md) | Ship Table 5 movement distances before WGC answer | Superseded in part by 0033 | 2026-09-23 |
@@ -52,6 +52,7 @@ reconstruct from the code. Everything else belongs in `docs/DOMAIN.md` (how the 
 | [0042](0042-a-data-version-can-be-bumped-by-hand.md) | Let the curation bump the data version by hand | Accepted | 2026-10-09 |
 | [0043](0043-an-unchanged-army-reads-at-the-current-version.md) | Read a list at the current data version when nothing it reads has changed | Accepted | 2026-10-09 |
 | [0044](0044-a-camp-is-a-collection-entry-that-names-the-armies-it-suits.md) | Keep a camp as a collection entry that names the Triumph! armies it suits | Proposed | 2026-12-03 |
+| [0045](0045-the-root-is-a-page-for-anyone-without-a-session.md) | Serve the root as a page to anyone without a session, and My Armies to anyone with one | Accepted | 2026-12-14 |
 
 ## How to add one
 

@@ -3,9 +3,11 @@ import { getTranslations } from 'next-intl/server';
 import { Suspense } from 'react';
 import { ResetPasswordForm } from '@/components/auth/reset-password-form';
 import { PageHeader } from '@/components/layout/page-header';
+import { unlisted } from '@/lib/seo';
 
 export const generateMetadata = async (): Promise<Metadata> => ({
   title: (await getTranslations('pages'))('chooseANewPassword'),
+  ...unlisted,
 });
 
 export default async function ResetPasswordPage() {

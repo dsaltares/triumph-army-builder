@@ -1,6 +1,6 @@
 # 0026 — The front door is My Armies, and its empty state is the pitch
 
-- **Status:** Accepted
+- **Status:** Superseded by [0045](0045-the-root-is-a-page-for-anyone-without-a-session.md)
 - **Date:** 2026-09-21
 - **Related:** #138, #109, #140
 

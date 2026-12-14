@@ -12,9 +12,11 @@ import { authUrl, errorParam } from '@/lib/auth/redirect';
 import { isSignedIn } from '@/lib/auth/session';
 import { configuredSocialProviders } from '@/lib/auth/social';
 import { onlyParam, routes, type SearchParamsProps } from '@/lib/navigation';
+import { unlisted } from '@/lib/seo';
 
 export const generateMetadata = async (): Promise<Metadata> => ({
   title: (await getTranslations('pages'))('account'),
+  ...unlisted,
 });
 
 export default async function AccountPage({ searchParams }: SearchParamsProps) {

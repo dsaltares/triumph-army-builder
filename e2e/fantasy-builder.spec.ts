@@ -42,6 +42,7 @@ test('a Fantasy Triumph list is built from the home page, kept in My Armies, vie
 }) => {
   await page.goto('/');
   await page.getByRole('link', { name: 'My Armies' }).first().click();
+  await expect(page).toHaveURL('/my-armies');
   await page.getByRole('button', { name: /first list|New list/ }).click();
 
   const newList = page.getByRole('dialog');

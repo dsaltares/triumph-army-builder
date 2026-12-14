@@ -8,11 +8,13 @@ import {
   supportEmail,
 } from '@/components/legal/legal-document';
 import { externalLinks, routes } from '@/lib/navigation';
+import { canonical } from '@/lib/seo';
 
 export const metadata: Metadata = {
   title: 'Terms and conditions',
   description:
     'The terms of using Triumph! Army Builder: an unofficial fan project, with advisory validation and no warranty.',
+  ...canonical(routes.terms),
 };
 
 const operator = 'Saltares Marquez David Persoana Fizica Autorizata';

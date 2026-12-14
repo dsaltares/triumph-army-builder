@@ -10,9 +10,11 @@ import { Section } from '@/components/layout/section';
 import { ReferenceUnavailable } from '@/components/reference/reference-unavailable';
 import { servedReference } from '@/lib/data/served-bundle';
 import { externalLinks, routes } from '@/lib/navigation';
+import { canonical } from '@/lib/seo';
 
 export const generateMetadata = async (): Promise<Metadata> => ({
   title: (await getTranslations('pages'))('reference'),
+  ...canonical(routes.reference),
 });
 
 export default async function ReferencePage() {

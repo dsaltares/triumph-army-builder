@@ -8,9 +8,11 @@ import { SavedArmyCount } from '@/components/army/saved-army-count';
 import { PageHeader } from '@/components/layout/page-header';
 import { ReferenceUnavailable } from '@/components/reference/reference-unavailable';
 import { servedReference } from '@/lib/data/served-bundle';
+import { unlisted } from '@/lib/seo';
 
 export const generateMetadata = async (): Promise<Metadata> => ({
   title: (await getTranslations('pages'))('myArmies'),
+  ...unlisted,
 });
 
 export default async function MyArmiesPage() {

@@ -6,9 +6,12 @@ import { ArmyIndexSkeleton } from '@/components/army/army-index-skeleton';
 import { PageHeader } from '@/components/layout/page-header';
 import { ReferenceUnavailable } from '@/components/reference/reference-unavailable';
 import { servedReference } from '@/lib/data/served-bundle';
+import { routes } from '@/lib/navigation';
+import { canonical } from '@/lib/seo';
 
 export const generateMetadata = async (): Promise<Metadata> => ({
   title: (await getTranslations('pages'))('armies'),
+  ...canonical(routes.armies),
 });
 
 export default async function ArmiesPage() {

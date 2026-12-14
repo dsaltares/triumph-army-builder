@@ -18,6 +18,7 @@ import type { ArmySelection } from '@/lib/domain/army/selection';
 import { triumphRules } from '@/lib/domain/games/triumph-rules';
 import { formatYearSpan } from '@/lib/format';
 import { armyUrl } from '@/lib/navigation';
+import { unlisted } from '@/lib/seo';
 
 export type TriumphBuilderTarget = {
   armyId: string;
@@ -35,10 +36,11 @@ export const triumphBuilderMetadata = async (
   const reference = await servedReference(await getLocale());
   const army = armyId === null ? null : await armyEntry(reference, armyId);
   if (!army) {
-    return {};
+    return unlisted;
   }
   const t = await getTranslations('pages');
   return {
+    ...unlisted,
     title: t('buildTitle', { name: army.name }),
     description: t('buildDescription', {
       name: army.name,

@@ -12,7 +12,8 @@ import {
 } from '@/lib/data/served-bundle';
 import { armyCountsByCategory } from '@/lib/domain/army-index';
 import { formatArmyListCount } from '@/lib/format';
-import { type IdRouteProps, routes } from '@/lib/navigation';
+import { categoryUrl, type IdRouteProps, routes } from '@/lib/navigation';
+import { canonical } from '@/lib/seo';
 
 const findCategory = async (reference: ServedReference | null, id: string) =>
   (await reference?.bundle.readThematicCategories())?.find(
@@ -23,12 +24,14 @@ export const generateMetadata = async ({
   params,
 }: IdRouteProps): Promise<Metadata> => {
   const reference = await servedReference(await getLocale());
-  const category = await findCategory(reference, (await params).id);
+  const { id } = await params;
+  const category = await findCategory(reference, id);
   if (!category) {
     return {};
   }
   const t = await getTranslations('pages');
   return {
+    ...canonical(categoryUrl(id)),
     title: category.name,
     description: t('categoryDescription', { name: category.name }),
   };

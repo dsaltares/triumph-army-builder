@@ -15,19 +15,22 @@ import {
   troopTypeProfiles,
 } from '@/lib/domain/troop-types';
 import { formatYearSpan } from '@/lib/format';
-import { type IdRouteProps, routes } from '@/lib/navigation';
+import { armyUrl, type IdRouteProps, routes } from '@/lib/navigation';
+import { canonical } from '@/lib/seo';
 
 export const generateMetadata = async ({
   params,
 }: IdRouteProps): Promise<Metadata> => {
   const locale = await getLocale();
   const reference = await servedReference(locale);
-  const detail = await reference?.bundle.readArmyDetail((await params).id);
+  const { id } = await params;
+  const detail = await reference?.bundle.readArmyDetail(id);
   if (!detail) {
     return {};
   }
   const t = await getTranslations('pages');
   return {
+    ...canonical(armyUrl(id)),
     title: detail.name,
     description: t('armyDescription', {
       name: detail.name,
