@@ -54,18 +54,18 @@ describe('SessionCacheReset', () => {
     const { rerender } = renderUi(ui(), { wrap: api.wrap });
     expect(await screen.findByText('none')).toBeInTheDocument();
 
-    await holding(owner, 'Hannibal in Italy');
+    await holding(owner, 'Saturday club list');
     asSignedIn({ id: owner });
     rerender(ui());
 
-    expect(await screen.findByText('Hannibal in Italy')).toBeInTheDocument();
+    expect(await screen.findByText('Saturday club list')).toBeInTheDocument();
   });
 
   it('drops the lists once they sign out', async () => {
-    await holding(owner, 'Hannibal in Italy');
+    await holding(owner, 'Saturday club list');
     asSignedIn({ id: owner });
     const { rerender } = renderUi(ui(), { wrap: api.wrap });
-    expect(await screen.findByText('Hannibal in Italy')).toBeInTheDocument();
+    expect(await screen.findByText('Saturday club list')).toBeInTheDocument();
 
     api.signOut();
     asSignedOut();
