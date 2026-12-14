@@ -9,11 +9,13 @@ import {
   supportEmail,
 } from '@/components/legal/legal-document';
 import { routes } from '@/lib/navigation';
+import { canonical } from '@/lib/seo';
 
 export const metadata: Metadata = {
   title: 'Cookie policy',
   description:
     'Every cookie Triumph! Army Builder sets, named individually, and why there is no cookie banner.',
+  ...canonical(routes.cookies),
 };
 
 const operator = 'Saltares Marquez David Persoana Fizica Autorizata';

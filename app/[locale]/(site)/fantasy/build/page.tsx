@@ -13,6 +13,7 @@ import { getDatabase } from '@/lib/db/client';
 import { decodeShareCode } from '@/lib/domain/army/share-codec';
 import { fantasy } from '@/lib/domain/games/fantasy';
 import { onlyParam, type SearchParamsProps } from '@/lib/navigation';
+import { unlisted } from '@/lib/seo';
 
 const savedListTarget = async (
   id: string,
@@ -50,6 +51,7 @@ const builderTarget = cache(
 export const generateMetadata = async (): Promise<Metadata> => {
   const t = await getTranslations('pages');
   return {
+    ...unlisted,
     title: t('fantasyBuildTitle'),
     description: t('fantasyBuildDescription'),
   };

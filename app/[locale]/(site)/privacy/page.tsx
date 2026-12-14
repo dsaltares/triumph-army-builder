@@ -10,11 +10,13 @@ import {
   supportEmail,
 } from '@/components/legal/legal-document';
 import { externalLinks, routes } from '@/lib/navigation';
+import { canonical } from '@/lib/seo';
 
 export const metadata: Metadata = {
   title: 'Privacy policy',
   description:
     'What Triumph! Army Builder collects, who else sees it, how long it is kept and how to have it deleted.',
+  ...canonical(routes.privacy),
 };
 
 const operator = 'Saltares Marquez David Persoana Fizica Autorizata';

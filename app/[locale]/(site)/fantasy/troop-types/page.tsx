@@ -6,6 +6,7 @@ import { ReferenceUnavailable } from '@/components/reference/reference-unavailab
 import { TroopTypeTable } from '@/components/reference/troop-type-table';
 import { servedReference } from '@/lib/data/served-bundle';
 import { routes } from '@/lib/navigation';
+import { canonical } from '@/lib/seo';
 
 const describe = async (count: number) =>
   (await getTranslations('pages'))('fantasyTroopTypesDescription', { count });
@@ -16,6 +17,7 @@ export const generateMetadata = async (): Promise<Metadata> => {
   const title = (await getTranslations('pages'))('fantasyTroopTypes');
   const description = troopTypes && (await describe(troopTypes.length));
   return {
+    ...canonical(routes.fantasyTroopTypes),
     title,
     description,
     openGraph: { title, description: description ?? undefined },

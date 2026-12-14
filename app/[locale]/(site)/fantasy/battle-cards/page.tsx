@@ -7,6 +7,7 @@ import { ReferenceUnavailable } from '@/components/reference/reference-unavailab
 import { readFantasyCardCatalogue } from '@/lib/data/fantasy-reference';
 import { servedReference } from '@/lib/data/served-bundle';
 import { routes } from '@/lib/navigation';
+import { canonical } from '@/lib/seo';
 
 const describe = async (count: number) =>
   (await getTranslations('pages'))('fantasyBattleCardsDescription', { count });
@@ -19,6 +20,7 @@ export const generateMetadata = async (): Promise<Metadata> => {
   const description =
     catalogue && (await describe(catalogue.naming.cards.length));
   return {
+    ...canonical(routes.fantasyBattleCards),
     title,
     description,
     openGraph: { title, description: description ?? undefined },

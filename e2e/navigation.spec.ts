@@ -58,7 +58,7 @@ test('the primary nav walks every top-level route, marking the one you are on', 
 
   await page.getByRole('link', { name: 'Triumph! Army Builder' }).click();
 
-  await expect(page).toHaveURL('/my-armies');
+  await expect(page).toHaveURL('/');
 });
 
 test('every route carries the same chrome', async ({ page }) => {

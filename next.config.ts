@@ -1,6 +1,5 @@
 import type { NextConfig } from 'next';
 import createNextIntlPlugin from 'next-intl/plugin';
-import { routes } from './lib/navigation.ts';
 
 const isDevelopment = process.env.NODE_ENV === 'development';
 
@@ -76,9 +75,6 @@ const nextConfig: NextConfig = {
     '*': ['./node_modules/@ip-location-db/**'],
   },
   headers: async () => [{ source: '/:path*', headers: securityHeaders }],
-  redirects: async () => [
-    { source: routes.home, destination: routes.myArmies, permanent: false },
-  ],
 };
 
 export default withNextIntl(nextConfig);

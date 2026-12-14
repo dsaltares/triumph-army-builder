@@ -5,6 +5,7 @@ import { BattleCardReference } from '@/components/reference/battle-card-referenc
 import { ReferenceUnavailable } from '@/components/reference/reference-unavailable';
 import { servedReference } from '@/lib/data/served-bundle';
 import { routes } from '@/lib/navigation';
+import { canonical } from '@/lib/seo';
 
 const describe = async (count: number) =>
   (await getTranslations('pages'))('battleCardsDescription', { count });
@@ -13,6 +14,7 @@ export const generateMetadata = async (): Promise<Metadata> => {
   const reference = await servedReference(await getLocale());
   const cards = await reference?.bundle.readBattleCards();
   return {
+    ...canonical(routes.battleCards),
     title: (await getTranslations('pages'))('battleCards'),
     description: cards && (await describe(cards.length)),
   };

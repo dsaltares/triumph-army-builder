@@ -28,6 +28,7 @@ describe('trackedRoutes', () => {
 
 describe('routeTemplate', () => {
   it.each([
+    ['/', '/'],
     ['/armies', '/armies'],
     ['/armies/', '/armies'],
     ['/armies/5fb1b71fe1af060017701922', '/armies/[id]'],
@@ -45,7 +46,7 @@ describe('routeTemplate', () => {
     );
   });
 
-  it.each(['/', '/no/such/page', '/armies/one/two'])(
+  it.each(['/no/such/page', '/armies/one/two'])(
     'names nothing for %s',
     (pathname) => {
       expect(routeTemplate(pathname)).toBeNull();
