@@ -6,9 +6,10 @@ import {
   filterArmies,
   noArmyFilters,
   toggledValues,
+  troopTypesByArmy,
   yearSpansByCategory,
 } from '@/lib/domain/army-index.ts';
-import { armyIndexEntry } from '@/test/fixtures/army.ts';
+import { armyIndexEntry, entries, troopOption } from '@/test/fixtures/army.ts';
 
 const sumerian = armyIndexEntry({
   id: 'sumerian',
@@ -124,6 +125,25 @@ describe('filterArmies', () => {
     ]);
   });
 
+  it('keeps the armies that can field every troop type asked for', () => {
+    const troopTypes = {
+      sumerian: ['SPR', 'CHT'],
+      gallic: ['WBD', 'CHT', 'LFT'],
+      lombard: ['KNT'],
+    } as const;
+    const fielding = (overrides: Partial<ArmyFilters>) =>
+      filterArmies(armies, filters(overrides), troopTypes).map(({ id }) => id);
+
+    expect(fielding({ troopTypes: ['CHT'] })).toEqual(['sumerian', 'gallic']);
+    expect(fielding({ troopTypes: ['CHT', 'WBD'] })).toEqual(['gallic']);
+    expect(fielding({ troopTypes: ['CHT', 'KNT'] })).toEqual([]);
+  });
+
+  it('drops an army whose troop types are not known once a troop type is asked for', () => {
+    expect(idsMatching()).toEqual(['sumerian', 'gallic', 'lombard']);
+    expect(idsMatching({ troopTypes: ['SPR'] })).toEqual([]);
+  });
+
   it('matches nothing when the facets disagree', () => {
     expect(
       idsMatching({ search: 'sumerian', topographies: ['Arable'] }),
@@ -150,9 +170,41 @@ describe('activeArmyFilterCount', () => {
           topographies: ['Arable', 'Hilly'],
           invasion: [2],
           maneuver: [3, 4],
+          troopTypes: ['SPR', 'KNT'],
         }),
       ),
-    ).toBe(7);
+    ).toBe(9);
+  });
+});
+
+describe('troopTypesByArmy', () => {
+  it('lists every troop type an army can take a stand of, once each, in code order', () => {
+    expect(
+      troopTypesByArmy([
+        {
+          id: 'mixed',
+          troopOptions: [
+            troopOption({ troopEntries: entries('SPR') }),
+            troopOption({ min: 0, troopEntries: entries('PIK', 'ARC') }),
+            troopOption({ troopEntries: entries('SPR', 'LFT') }),
+          ],
+        },
+      ]),
+    ).toEqual({ mixed: ['ARC', 'LFT', 'PIK', 'SPR'] });
+  });
+
+  it('leaves out an option that allows no stands', () => {
+    expect(
+      troopTypesByArmy([
+        {
+          id: 'closed',
+          troopOptions: [
+            troopOption({ troopEntries: entries('SPR') }),
+            troopOption({ min: 0, max: 0, troopEntries: entries('ELE') }),
+          ],
+        },
+      ]),
+    ).toEqual({ closed: ['SPR'] });
   });
 });
 

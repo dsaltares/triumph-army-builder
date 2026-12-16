@@ -16,6 +16,7 @@ const filterLabelKeys = {
   'armies.topography': 'filterArmiesTopography',
   'armies.invasion': 'filterArmiesInvasion',
   'armies.manoeuvre': 'filterArmiesManoeuvre',
+  'armies.troopType': 'filterArmiesTroopType',
   'collection.kind': 'filterCollectionKind',
   'collection.game': 'filterCollectionGame',
   'collection.troopType': 'filterCollectionTroopType',

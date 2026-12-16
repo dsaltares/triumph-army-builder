@@ -2,6 +2,7 @@ import { TRPCError } from '@trpc/server';
 import { z } from 'zod';
 import { games } from '../../data/schema.ts';
 import { currentDataVersion, hasReferenceVersion } from '../../db/reference.ts';
+import { troopTypesByArmy } from '../../domain/army-index.ts';
 import { locales } from '../../i18n/locales.ts';
 import { publicProcedure, router } from '../trpc.ts';
 
@@ -36,6 +37,9 @@ const gamesWithSections = ['fantasy'] as const;
 export const referenceRouter = router({
   current: publicProcedure.query(({ ctx }) => currentDataVersion(ctx.db)),
   index: referenceProcedure.query(({ ctx }) => ctx.reference.readArmyIndex()),
+  armyTroopTypes: referenceProcedure.query(async ({ ctx }) =>
+    troopTypesByArmy(await ctx.reference.readArmyDetails()),
+  ),
   army: referenceProcedure
     .input(z.object({ id: z.string().min(1) }))
     .query(async ({ ctx, input }) => {

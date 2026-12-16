@@ -162,6 +162,23 @@ describe('the reference reads', () => {
     }
   });
 
+  it('lists the troop types each army in the index can take a stand of', async () => {
+    const troopTypes = await reference().armyTroopTypes({ locale: 'en' });
+    const { armies } = await reference().index({ locale: 'en' });
+    const army = await reference().army({ locale: 'en', id: firstArmyId() });
+
+    expect(Object.keys(troopTypes).sort()).toEqual(
+      armies.map(({ id }) => id).sort(),
+    );
+    expect(troopTypes[army.id]).toEqual(
+      expect.arrayContaining(
+        army.troopOptions.flatMap(({ troopEntries }) =>
+          troopEntries.map(({ troopTypeCode }) => troopTypeCode),
+        ),
+      ),
+    );
+  });
+
   it('answers without a session, and mints none', async () => {
     await reference().index({ locale: 'en' });
 

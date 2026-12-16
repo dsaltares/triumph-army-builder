@@ -14,11 +14,14 @@ import { Button } from '@/components/ui/button';
 import { useErrorMessage } from '@/components/use-error-message';
 import { referenceStaleTime, useReference } from '@/components/use-reference';
 import {
+  type ArmyTroopTypes,
   activeArmyFilterCount,
   filterArmies,
   noArmyFilters,
 } from '@/lib/domain/army-index';
 import { useTRPC } from '@/lib/trpc/client';
+
+const noArmyTroopTypes: ArmyTroopTypes = {};
 
 const useArmyIndexData = () => {
   const trpc = useTRPC();
@@ -34,14 +37,34 @@ const useArmyIndexData = () => {
       staleTime: referenceStaleTime,
     }),
   );
-  const failure = error ?? index.error ?? categories.error;
+  const troopTypes = useQuery(
+    trpc.reference.troopTypes.queryOptions(reference ?? skipToken, {
+      staleTime: referenceStaleTime,
+    }),
+  );
+  const armyTroopTypes = useQuery(
+    trpc.reference.armyTroopTypes.queryOptions(reference ?? skipToken, {
+      staleTime: referenceStaleTime,
+    }),
+  );
+  const failure =
+    error ??
+    index.error ??
+    categories.error ??
+    troopTypes.error ??
+    armyTroopTypes.error;
   if (failure) {
     return { status: 'failed', message: errorMessage(failure) ?? '' } as const;
   }
-  return index.data && categories.data
+  return index.data && categories.data && troopTypes.data && armyTroopTypes.data
     ? ({
         status: 'ready',
-        data: { armies: index.data.armies, categories: categories.data },
+        data: {
+          armies: index.data.armies,
+          categories: categories.data,
+          troopTypes: troopTypes.data,
+          armyTroopTypes: armyTroopTypes.data,
+        },
       } as const)
     : ({ status: 'loading' } as const);
 };
@@ -53,6 +76,9 @@ export function ArmyIndexView({ categoryId }: { categoryId?: string } = {}) {
 
   const armies = state.status === 'ready' ? state.data.armies : [];
   const categories = state.status === 'ready' ? state.data.categories : [];
+  const troopTypes = state.status === 'ready' ? state.data.troopTypes : [];
+  const armyTroopTypes =
+    state.status === 'ready' ? state.data.armyTroopTypes : noArmyTroopTypes;
   const inScope = useMemo(
     () =>
       categoryId
@@ -61,8 +87,8 @@ export function ArmyIndexView({ categoryId }: { categoryId?: string } = {}) {
     [armies, categoryId],
   );
   const matches = useMemo(
-    () => filterArmies(inScope, filters),
-    [inScope, filters],
+    () => filterArmies(inScope, filters, armyTroopTypes),
+    [inScope, filters, armyTroopTypes],
   );
   const categoryNames = useMemo(
     () =>
@@ -93,6 +119,7 @@ export function ArmyIndexView({ categoryId }: { categoryId?: string } = {}) {
         <ArmyFiltersSheet
           filters={filters}
           categories={categoryId ? [] : categories}
+          troopTypes={troopTypes}
           matches={matches.length}
           onChange={setFilters}
         />

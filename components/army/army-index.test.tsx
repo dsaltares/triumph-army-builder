@@ -2,9 +2,16 @@ import { screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { ArmyIndexView } from '@/components/army/army-index';
 import { bundlePaths } from '@/lib/data/bundle';
+import type { TroopTypeCode } from '@/lib/data/schema';
 import { serveApi } from '@/test/api';
 import { sentBeacons } from '@/test/beacons';
-import { armyIndexEntry } from '@/test/fixtures/army';
+import { bundledTroopTypes } from '@/test/bundle-source';
+import {
+  armyDetail,
+  armyIndexEntry,
+  entries,
+  troopOption,
+} from '@/test/fixtures/army';
 import { renderUi } from '@/test/ui';
 
 const categories = [
@@ -59,10 +66,23 @@ const meta = {
   contentHash: 'abcdef01',
 };
 
+const fielding = (id: string, ...options: TroopTypeCode[][]) => ({
+  [bundlePaths.army(id)]: armyDetail({
+    id,
+    troopOptions: options.map((codes) =>
+      troopOption({ troopEntries: entries(...codes) }),
+    ),
+  }),
+});
+
 const api = serveApi({
   bundle: {
     [bundlePaths.index]: { meta, armies },
     [bundlePaths.thematicCategories]: categories,
+    [bundlePaths.troopTypes]: bundledTroopTypes,
+    ...fielding('army-sumer', ['SPR'], ['CHT']),
+    ...fielding('army-gilgamesh', ['SPR', 'HFT']),
+    ...fielding('army-gallic', ['WBD'], ['CHT', 'LFT']),
   },
   translated: {
     es: {
@@ -106,6 +126,17 @@ const chip = (group: string, label: string) =>
   within(screen.getByRole('group', { name: group })).getByRole('button', {
     name: label,
   });
+
+const chooseTroopType = async (
+  user: Awaited<ReturnType<typeof openIndex>>['user'],
+  name: string,
+) => {
+  await user.type(
+    screen.getByRole('combobox', { name: 'Troop types' }),
+    name.slice(0, 4),
+  );
+  await user.click(await screen.findByRole('option', { name }));
+};
 
 const apply = (user: Awaited<ReturnType<typeof openIndex>>['user']) =>
   user.click(screen.getByRole('button', { name: /^Show \d+ (army|armies)$/ }));
@@ -196,6 +227,35 @@ describe('the army index', () => {
         props: { key: 'armies.topography', value: 'Hilly' },
       },
       { kind: 'filter.used', props: { key: 'armies.invasion', value: '4' } },
+    ]);
+  });
+
+  it('keeps the armies that can take a stand of every troop type chosen', async () => {
+    const onUrlUpdate = vi.fn();
+    const { user } = await openIndex({ onUrlUpdate });
+
+    await openFilters(user);
+    await chooseTroopType(user, 'Chariots');
+    await apply(user);
+
+    expect(await screen.findByText('2 of 3 army lists')).toBeInTheDocument();
+    expect(listed()).toEqual(['Goblin Warrens', 'Sylvan Courts']);
+
+    await openFilters(user);
+    await chooseTroopType(user, 'Warband');
+    await apply(user);
+
+    expect(await screen.findByText('1 of 3 army lists')).toBeInTheDocument();
+    expect(listed()).toEqual(['Sylvan Courts']);
+    expect(
+      screen.getByRole('button', { name: 'Filters 2' }),
+    ).toBeInTheDocument();
+    expect(
+      onUrlUpdate.mock.calls.at(-1)?.[0].searchParams.getAll('type'),
+    ).toEqual(['CHT,WBD']);
+    expect(sentBeacons().map(({ body }) => body)).toEqual([
+      { kind: 'filter.used', props: { key: 'armies.troopType', value: 'CHT' } },
+      { kind: 'filter.used', props: { key: 'armies.troopType', value: 'WBD' } },
     ]);
   });
 
