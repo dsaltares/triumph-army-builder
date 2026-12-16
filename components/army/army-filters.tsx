@@ -3,6 +3,7 @@
 import { IconFilter } from '@tabler/icons-react';
 import { useTranslations } from 'next-intl';
 import { useId } from 'react';
+import { Autocomplete } from '@/components/autocomplete';
 import { ChipGroup } from '@/components/chip-group';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -19,7 +20,12 @@ import {
   SheetTitle,
   SheetTrigger,
 } from '@/components/ui/sheet';
-import type { MeshweshThematicCategory, Topography } from '@/lib/data/schema';
+import type { BundledTroopType } from '@/lib/data/bundle';
+import type {
+  MeshweshThematicCategory,
+  Topography,
+  TroopTypeCode,
+} from '@/lib/data/schema';
 import { topographies } from '@/lib/data/schema';
 import {
   type ArmyFilters,
@@ -33,6 +39,7 @@ import {
 type ArmyFiltersProps = {
   filters: ArmyFilters;
   categories: readonly MeshweshThematicCategory[];
+  troopTypes: readonly BundledTroopType[];
   matches: number;
   onChange: (filters: ArmyFilters) => void;
 };
@@ -45,6 +52,7 @@ const parseYear = (value: string) => {
 export function ArmyFiltersSheet({
   filters,
   categories,
+  troopTypes,
   matches,
   onChange,
 }: ArmyFiltersProps) {
@@ -52,6 +60,19 @@ export function ArmyFiltersSheet({
   const fromId = useId();
   const toId = useId();
   const categoryId = useId();
+  const troopTypeId = useId();
+  const troopTypeHintId = useId();
+  const troopTypeNames = new Map(
+    troopTypes.map(({ permanentCode, displayName }) => [
+      permanentCode,
+      displayName,
+    ]),
+  );
+  const troopTypeName = (code: TroopTypeCode) =>
+    troopTypeNames.get(code) ?? code;
+  const troopTypeOptions = troopTypes
+    .toSorted((one, other) => one.displayName.localeCompare(other.displayName))
+    .map(({ permanentCode }) => permanentCode);
   const active = activeArmyFilterCount(filters);
 
   return (
@@ -148,6 +169,30 @@ export function ArmyFiltersSheet({
                   );
                 })}
               </ul>
+            </div>
+          )}
+
+          {troopTypes.length > 0 && (
+            <div className="flex flex-col gap-2">
+              <Autocomplete
+                multiple
+                id={troopTypeId}
+                label={t('troopTypes')}
+                options={troopTypeOptions}
+                optionLabel={troopTypeName}
+                empty={t('troopTypeFilterEmpty')}
+                describedBy={troopTypeHintId}
+                value={filters.troopTypes}
+                removeLabel={(code) =>
+                  t('removeTroopType', { troopType: troopTypeName(code) })
+                }
+                onValueChange={(chosen) =>
+                  onChange({ ...filters, troopTypes: chosen })
+                }
+              />
+              <p id={troopTypeHintId} className="text-xs text-muted-foreground">
+                {t('troopTypesHint')}
+              </p>
             </div>
           )}
 

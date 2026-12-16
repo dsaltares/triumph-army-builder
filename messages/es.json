@@ -234,7 +234,7 @@
     "facesItself": "Este ejército también se enfrenta a sí mismo.",
     "relatedListsDescription": "Las demás sublistas de la lista {number}: la misma gente en otra época, o un rival suyo.",
     "pairedContingents": "Se toman juntos y cada uno sigue siendo un contingente propio.",
-    "filtersDescription": "Acota el índice por época, tema, terreno de origen e índice.",
+    "filtersDescription": "Acota el índice por época, tema, tipo de tropa, terreno de origen e índice.",
     "dateRange": "Intervalo de fechas",
     "negativeYearsAreBc": "Los años son a.C. cuando son negativos. Un ejército se conserva cuando su propio intervalo se solapa con este.",
     "thematicCategory": "Categoría temática",
@@ -274,7 +274,11 @@
     "noArmyMatchesBody": "Nada en el índice responde a esa búsqueda. Amplíala y los ejércitos vuelven.",
     "firstMatchesShown": "Se muestran los {count} primeros · afina la búsqueda para llegar al resto.",
     "startFirstList": "Empieza tu primera lista",
-    "viewList": "Ver {name}"
+    "viewList": "Ver {name}",
+    "troopTypes": "Tipos de tropa",
+    "troopTypesHint": "Se muestra un ejército cuando sus tropas obligatorias pueden incluir al menos una peana de cada tipo elegido.",
+    "troopTypeFilterEmpty": "Ningún tipo de tropa coincide",
+    "removeTroopType": "Quitar tipo de tropa {troopType}"
   },
   "builder": {
     "requiredTroops": "Tropas obligatorias",
@@ -772,7 +776,7 @@
   "pages": {
     "siteDescription": "Construye, valida y comparte listas de ejército para Triumph!, el juego de miniaturas histórico.",
     "armies": "Ejércitos",
-    "armiesDescription": "Las {count} listas de ejército, con búsqueda por nombre y palabra clave y filtros por intervalo de fechas, categoría temática, terreno de origen e índices de invasión y maniobra.",
+    "armiesDescription": "Las {count} listas de ejército, con búsqueda por nombre y palabra clave y filtros por intervalo de fechas, categoría temática, tipo de tropa, terreno de origen e índices de invasión y maniobra.",
     "categories": "Categorías",
     "categoriesDescription": "Las {count} categorías temáticas en las que Meshwesh clasifica sus listas de ejército: una época, una región o una guerra cada vez. Una lista pertenece a tantas como guerras libró.",
     "categoryDescription": "Las listas de ejército de Meshwesh archivadas en la categoría temática {name}.",
@@ -1017,7 +1021,8 @@
     "kindEntriesEdited": "Entradas editadas",
     "signInsTitle": "Inicios de sesión por método",
     "methodColumn": "Método",
-    "signInsColumn": "Inicios de sesión"
+    "signInsColumn": "Inicios de sesión",
+    "filterArmiesTroopType": "Tipo de tropa del ejército"
   },
   "games": {
     "triumph": "Triumph!",

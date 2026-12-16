@@ -1,5 +1,9 @@
-import type { ArmyIndexEntry } from '../data/bundle.ts';
-import type { Topography } from '../data/schema.ts';
+import type { ArmyDetail, ArmyIndexEntry } from '../data/bundle.ts';
+import {
+  type Topography,
+  type TroopTypeCode,
+  troopTypeCodes,
+} from '../data/schema.ts';
 import { matchesAllTerms, searchTerms } from './text-search.ts';
 
 export const ratingValues = [0, 1, 2, 3, 4] as const;
@@ -14,7 +18,10 @@ export type ArmyFilters = {
   topographies: Topography[];
   invasion: Rating[];
   maneuver: Rating[];
+  troopTypes: TroopTypeCode[];
 };
+
+export type ArmyTroopTypes = Readonly<Record<string, readonly TroopTypeCode[]>>;
 
 export const noArmyFilters: ArmyFilters = {
   search: '',
@@ -24,6 +31,7 @@ export const noArmyFilters: ArmyFilters = {
   topographies: [],
   invasion: [],
   maneuver: [],
+  troopTypes: [],
 };
 
 const matchesSearch = (
@@ -42,9 +50,33 @@ const matchesAny = <Value>(
   values: readonly Value[],
 ) => selected.length === 0 || values.some((value) => selected.includes(value));
 
+const matchesEvery = <Value>(
+  selected: readonly Value[],
+  values: readonly Value[],
+) => selected.every((value) => values.includes(value));
+
+const fieldedTroopTypes = (troopOptions: ArmyDetail['troopOptions']) => {
+  const fielded = new Set(
+    troopOptions
+      .filter(({ max }) => max > 0)
+      .flatMap(({ troopEntries }) =>
+        troopEntries.map(({ troopTypeCode }) => troopTypeCode),
+      ),
+  );
+  return troopTypeCodes.filter((code) => fielded.has(code));
+};
+
+export const troopTypesByArmy = (
+  armies: readonly Pick<ArmyDetail, 'id' | 'troopOptions'>[],
+): ArmyTroopTypes =>
+  Object.fromEntries(
+    armies.map(({ id, troopOptions }) => [id, fieldedTroopTypes(troopOptions)]),
+  );
+
 export const filterArmies = (
   entries: readonly ArmyIndexEntry[],
   filters: ArmyFilters,
+  troopTypes: ArmyTroopTypes = {},
 ) => {
   const terms = searchTerms(filters.search);
   return entries.filter(
@@ -54,7 +86,8 @@ export const filterArmies = (
       matchesAny(filters.categories, entry.categories) &&
       matchesAny(filters.topographies, entry.topographies) &&
       matchesAny(filters.invasion, entry.invasion) &&
-      matchesAny(filters.maneuver, entry.maneuver),
+      matchesAny(filters.maneuver, entry.maneuver) &&
+      matchesEvery(filters.troopTypes, troopTypes[entry.id] ?? []),
   );
 };
 
@@ -98,12 +131,14 @@ export const activeArmyFilterCount = ({
   topographies,
   invasion,
   maneuver,
+  troopTypes,
 }: ArmyFilters) =>
   (from !== null || to !== null ? 1 : 0) +
   categories.length +
   topographies.length +
   invasion.length +
-  maneuver.length;
+  maneuver.length +
+  troopTypes.length;
 
 export const toggledValues = <Value>(
   values: readonly Value[],

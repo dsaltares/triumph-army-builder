@@ -9,7 +9,7 @@ import {
   useQueryStates,
 } from 'nuqs';
 import { sendFilterUses } from '@/components/usage/send-filter-uses';
-import { topographies } from '@/lib/data/schema';
+import { topographies, troopTypeCodes } from '@/lib/data/schema';
 import {
   type ArmyFilters,
   noArmyFilters,
@@ -30,6 +30,9 @@ export const armyFilterParsers = {
   ),
   invasion: ratingFilter(),
   maneuver: ratingFilter(),
+  troopTypes: parseAsArrayOf(parseAsStringLiteral(troopTypeCodes)).withDefault(
+    [],
+  ),
 };
 
 export const armyFilterUrlKeys = {
@@ -37,6 +40,7 @@ export const armyFilterUrlKeys = {
   categories: 'category',
   topographies: 'topography',
   maneuver: 'manoeuvre',
+  troopTypes: 'type',
 };
 
 const armyFilterUsageKeys = {
@@ -44,6 +48,7 @@ const armyFilterUsageKeys = {
   topographies: 'armies.topography',
   invasion: 'armies.invasion',
   maneuver: 'armies.manoeuvre',
+  troopTypes: 'armies.troopType',
 } satisfies Partial<Record<keyof ArmyFilters, FilterKey>>;
 
 export const useArmyFilters = () => {

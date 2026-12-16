@@ -269,7 +269,7 @@
     "facesItself": "This army is also matched against itself.",
     "relatedListsDescription": "The other sub-lists of list {number} — the same people at another time, or a rival of theirs.",
     "pairedContingents": "Taken together, and each stays a contingent of its own.",
-    "filtersDescription": "Narrow the index by period, theme, home ground and rating.",
+    "filtersDescription": "Narrow the index by period, theme, troop type, home ground and rating.",
     "dateRange": "Date range",
     "negativeYearsAreBc": "Years are BC when negative. An army is kept when its own span overlaps this one.",
     "thematicCategory": "Thematic category",
@@ -309,7 +309,11 @@
     "noArmyMatchesBody": "Nothing in the index answers to that search. Widen it and the armies come back.",
     "firstMatchesShown": "The first {count} are shown · narrow the search to reach the rest.",
     "startFirstList": "Start your first list",
-    "viewList": "View {name}"
+    "viewList": "View {name}",
+    "troopTypes": "Troop types",
+    "troopTypesHint": "An army is kept when its required troops can take at least one stand of every type chosen.",
+    "troopTypeFilterEmpty": "No troop type answers to that",
+    "removeTroopType": "Remove troop type {troopType}"
   },
   "builder": {
     "requiredTroops": "Required Troops",
@@ -807,7 +811,7 @@
   "pages": {
     "siteDescription": "Build, validate and share army lists for the Triumph! historical miniature wargame.",
     "armies": "Armies",
-    "armiesDescription": "All {count} army lists, searchable by name and keyword and filtered by date range, thematic category, home topography, invasion and manoeuvre rating.",
+    "armiesDescription": "All {count} army lists, searchable by name and keyword and filtered by date range, thematic category, troop type, home topography, invasion and manoeuvre rating.",
     "categories": "Categories",
     "categoriesDescription": "The {count} thematic categories Meshwesh sorts its army lists into — a period, a region or a war at a time. An army list belongs to as many as it fought in.",
     "categoryDescription": "The Meshwesh army lists filed under the {name} thematic category.",
@@ -1017,7 +1021,8 @@
     "kindEntriesEdited": "Entries edited",
     "signInsTitle": "Sign-ins by method",
     "methodColumn": "Method",
-    "signInsColumn": "Sign-ins"
+    "signInsColumn": "Sign-ins",
+    "filterArmiesTroopType": "Army troop type"
   },
   "games": {
     "triumph": "Triumph!",

@@ -76,6 +76,7 @@ export const filterValueSchemas = {
   'armies.topography': z.enum(topographies),
   'armies.invasion': z.enum(ratings),
   'armies.manoeuvre': z.enum(ratings),
+  'armies.troopType': z.enum(troopTypeCodes),
   'collection.kind': z.enum(collectionEntryKinds),
   'collection.game': gameSchema,
   'collection.troopType': z.enum(troopTypeCodes),
