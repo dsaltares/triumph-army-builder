@@ -25,7 +25,11 @@ import { armyUrl, gameBuilderUrl } from '../navigation.ts';
 import { fantasySheetWords, fantasyTextWords } from './fantasy-sheet-layout.ts';
 import { noValue } from './sheet-layout.ts';
 
-export const listTextFormats = ['plain', 'markdown', 'bbcode'] as const;
+export const listMarkupFormats = ['plain', 'markdown', 'bbcode'] as const;
+
+export type ListMarkupFormat = (typeof listMarkupFormats)[number];
+
+export const listTextFormats = [...listMarkupFormats, 'json'] as const;
 
 export type ListTextFormat = (typeof listTextFormats)[number];
 
@@ -56,7 +60,7 @@ const bbcodeList = (lines: readonly string[]) => [
   '[/list]',
 ];
 
-const renderers: Readonly<Record<ListTextFormat, Renderer>> = {
+const renderers: Readonly<Record<ListMarkupFormat, Renderer>> = {
   plain: (block) => {
     switch (block.kind) {
       case 'title':
@@ -264,9 +268,11 @@ export type ListTextOptions = {
   locale: Locale;
 };
 
+type ListMarkupOptions = ListTextOptions & { format: ListMarkupFormat };
+
 export const armyListText = (
   sheet: ArmySheet,
-  { format, siteUrl, locale }: ListTextOptions,
+  { format, siteUrl, locale }: ListMarkupOptions,
 ) => {
   const w = wordsFor(locale, 'sheet');
   const render = renderers[format];
@@ -277,7 +283,7 @@ export const armyListText = (
 
 export const fantasyListText = (
   sheet: FantasySheet,
-  { format, siteUrl, locale }: ListTextOptions,
+  { format, siteUrl, locale }: ListMarkupOptions,
 ) => {
   const w = fantasySheetWords(locale);
   const render = renderers[format];
@@ -295,7 +301,7 @@ export const fantasyListText = (
     .join('\n\n');
 };
 
-export const listText = (list: ListSheet, options: ListTextOptions) => {
+const listMarkup = (list: ListSheet, options: ListMarkupOptions) => {
   switch (list.game) {
     case 'triumph':
       return armyListText(list.sheet, options);
@@ -303,3 +309,22 @@ export const listText = (list: ListSheet, options: ListTextOptions) => {
       return fantasyListText(list.sheet, options);
   }
 };
+
+export const listJsonFormat = 'triumph-army-builder';
+
+export const listJsonVersion = 1;
+
+const listJson = ({ game, sheet }: ListSheet) =>
+  JSON.stringify(
+    { format: listJsonFormat, version: listJsonVersion, game, list: sheet },
+    null,
+    2,
+  );
+
+export const listText = (
+  list: ListSheet,
+  { format, siteUrl, locale }: ListTextOptions,
+) =>
+  format === 'json'
+    ? listJson(list)
+    : listMarkup(list, { format, siteUrl, locale });

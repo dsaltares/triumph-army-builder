@@ -53,6 +53,7 @@ reconstruct from the code. Everything else belongs in `docs/DOMAIN.md` (how the 
 | [0043](0043-an-unchanged-army-reads-at-the-current-version.md) | Read a list at the current data version when nothing it reads has changed | Accepted | 2026-10-09 |
 | [0044](0044-a-camp-is-a-collection-entry-that-names-the-armies-it-suits.md) | Keep a camp as a collection entry that names the Triumph! armies it suits | Proposed | 2026-12-03 |
 | [0045](0045-the-root-is-a-page-for-anyone-without-a-session.md) | Serve the root as a page to anyone without a session, and My Armies to anyone with one | Accepted | 2026-12-14 |
+| [0046](0046-a-list-exports-as-versioned-json.md) | Export a list as its sheet in a versioned JSON envelope | Accepted | 2026-12-22 |
 
 ## How to add one
 

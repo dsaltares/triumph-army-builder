@@ -147,7 +147,9 @@ TS (strict), Yarn 4, Node 24, Next.js 16 App Router, React 19.
   `lib/domain/army/sheet.ts`, `fantasySheet` in `lib/domain/fantasy/sheet-data.ts`; the
   `@react-pdf/renderer` document for that game under `components/export/` only draws it, and
   `list-text.ts` writes the same sheet out as plain text, Markdown or BBCode (#48) — a new field on
-  a sheet belongs in both or in neither. The games share the page furniture in `sheet-parts.tsx`. The PDF route at `app/api/lists/sheet` — `app/api/armies/[id]/sheet` stays as an alias
+  a sheet belongs in both or in neither. Its JSON format is the sheet itself, which other programs
+  import: renaming, removing or changing the meaning of a sheet field bumps `listJsonVersion`
+  (ADR 0046). The games share the page furniture in `sheet-parts.tsx`. The PDF route at `app/api/lists/sheet` — `app/api/armies/[id]/sheet` stays as an alias
   for links already minted — is one of two API surfaces outside `lib/trpc/` — tRPC returns JSON envelopes, and a download wants bytes and a
   `Content-Disposition`. The collection's photo routes under `app/api/collection/photos` are the
   other, for the same reason in both directions (ADR 0031). It takes a share code and nothing else: no database, no session, so no

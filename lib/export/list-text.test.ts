@@ -17,8 +17,8 @@ import {
 } from '@/lib/domain/troop-types';
 import {
   armyListText,
-  type ListTextFormat,
-  listTextFormats,
+  type ListMarkupFormat,
+  listMarkupFormats,
 } from '@/lib/export/list-text';
 import {
   allyContingent,
@@ -135,7 +135,7 @@ const siteUrl = 'https://triumph.example';
 
 const textOf = (
   selection: ArmySelection,
-  format: ListTextFormat = 'plain',
+  format: ListMarkupFormat = 'plain',
   listName = 'Kish at dawn',
   movement: TroopTypeMovements = sampleCuration.movement,
 ) =>
@@ -323,8 +323,8 @@ describe('bbcode', () => {
   });
 });
 
-describe('every format', () => {
-  it.each(listTextFormats)(
+describe('every markup format', () => {
+  it.each(listMarkupFormats)(
     'renders %s without a trailing blank line',
     (format) => {
       const text = textOf(built, format);

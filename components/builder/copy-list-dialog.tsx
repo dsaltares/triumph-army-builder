@@ -26,12 +26,14 @@ const formatLabels = {
   plain: 'plainText',
   markdown: 'markdown',
   bbcode: 'bbcode',
+  json: 'json',
 } as const satisfies Record<ListTextFormat, string>;
 
 const formatHints = {
   plain: 'plainHint',
   markdown: 'markdownHint',
   bbcode: 'bbcodeHint',
+  json: 'jsonHint',
 } as const satisfies Record<ListTextFormat, string>;
 
 export type CopyListDialogProps = {
