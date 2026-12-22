@@ -99,6 +99,26 @@ describe('CopyListDialog', () => {
     expect(preview().value).toContain('[b]Kish at dawn[/b]');
   });
 
+  it('copies the whole list as JSON another program can read', async () => {
+    const written = vi
+      .spyOn(navigator.clipboard, 'writeText')
+      .mockResolvedValue();
+    const { user } = openDialog();
+
+    await user.click(screen.getByRole('tab', { name: 'JSON' }));
+    await user.click(screen.getByRole('button', { name: 'Copy' }));
+
+    expect(JSON.parse(written.mock.calls[0]?.[0] ?? '')).toEqual({
+      format: 'triumph-army-builder',
+      version: 1,
+      game: 'triumph',
+      list: sheet,
+    });
+    expect(
+      await screen.findByText('Kish at dawn copied as JSON'),
+    ).toBeVisible();
+  });
+
   it('copies the format on show and closes', async () => {
     const written = vi
       .spyOn(navigator.clipboard, 'writeText')
